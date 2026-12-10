@@ -11,7 +11,7 @@ import LanguageSelector from '../components/LanguageSelector.astro';
 	<head>
 		<meta charset="utf-8" />
 		<link rel="icon" type="image/png" href="/nikke-font-generator/favicon.png" />
-		<meta name="viewport" content="width=device-width" />
+		<meta name="viewport" content="width=device-width, initial-scale=0.75">
 		<meta name="generator" content={Astro.generator} />
 		<title>Barely Accurate NIKKE Blabla Generator</title>
 
@@ -27,6 +27,7 @@ import LanguageSelector from '../components/LanguageSelector.astro';
 		<!-- Google tag (gtag.js) -->
 		<script async src="https://www.googletagmanager.com/gtag/js?id=G-L4D9H1G2HS"></script>
 		<script>
+			// @ts-nocheck
 			window.dataLayer = window.dataLayer || [];
 			function gtag(){dataLayer.push(arguments);}
 			gtag('js', new Date());

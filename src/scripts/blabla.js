@@ -1156,6 +1156,16 @@ function generateBlabla() {
     }
 }
 
+const charname = document.getElementById("charname");
+const pfpPreview = document.getElementById("pfp-preview");
+
+charname.oninput = () => {
+    if (avatarPresets[charname.value.trim()]) {
+        currentImage = avatarPresets[charname.value.trim()];
+        pfpPreview.src = currentImage;
+    }
+}
+
 
 let currentImage = '';
 
@@ -1164,19 +1174,93 @@ document.getElementById("char-img-up").onchange = (e) => {
     const filer = new FileReader();
     filer.onload = (e) => {
         currentImage = e.target.result.toString();
-        document.getElementById("pfp-preview").src = currentImage;
+        pfpPreview.src = currentImage;
     };
     if (fileList.length > 0) {
         filer.readAsDataURL(fileList[0]);
     }
 }
 
+// in loaded
+const avatarPresets = {
+    "Anis": "https://nkas.pages.dev/characters/si_c012_00_s.png"
+};
+
+const renameKey = (obj, oldKey, newKey) => {
+    if (!Object.hasOwn(obj, oldKey) || oldKey === newKey) return obj;
+
+    const entries = Object.entries(obj);
+
+    for (const key of Object.keys(obj)) {
+        delete obj[key];
+    }
+
+    for (const [key, value] of entries) {
+        obj[key === oldKey ? newKey : key] = value;
+    }
+
+    return obj;
+};
+
+const avatarPresetList = document.getElementById("avatar-preset-list");
+const avatarPresetAdd = document.getElementById("avatar-preset-add");
+
+function updatePresetList() {
+    avatarPresetList.replaceChildren();
+
+    for (const i of Object.keys(avatarPresets)) {
+        const div = document.createElement("div");
+        div.classList.add("input-option", "option-no-hover", "avatar-preset");
+
+        const img = document.createElement("img");
+        img.width = 52;
+        img.height = 52;
+        img.src = avatarPresets[i];
+
+        const buttonTray = document.createElement("div");
+        buttonTray.classList.add("button-tray");
+
+        const nameInput = document.createElement("input");
+        nameInput.type = "text";
+        nameInput.value = i;
+        nameInput.placeholder = "Enter a name here!";
+        nameInput.onchange = () => {
+            renameKey(avatarPresets, i, nameInput.value.trim());
+            updatePresetList();
+        }
+
+        const trash = document.createElement("div");
+        trash.classList.add("input-button", "square");
+        trash.innerHTML = `<span><i class="bx bx-trash"></i></span>`;
+        trash.onclick = () => {
+            delete avatarPresets[i];
+            updatePresetList();
+        }
+
+        buttonTray.appendChild(nameInput);
+        buttonTray.appendChild(trash);
+
+        div.appendChild(img);
+        div.appendChild(buttonTray);
+
+        avatarPresetList.appendChild(div);
+    }
+}
+
+updatePresetList();
+
+avatarPresetAdd.onclick = () => {
+    if (!currentImage) return;
+    avatarPresets[""] = currentImage;
+    updatePresetList();
+}
+
 document.getElementById("add").onclick = addChat;
 
 function addChat(e) {
     chats.push({
-        'name': document.getElementById("charname").value,
-        'image': noname.includes(document.getElementById("charname").value.toLowerCase()) ? '' : currentImage,
+        'name': charname.value,
+        'image': noname.includes(charname.value.toLowerCase()) ? '' : currentImage,
         'message': document.getElementById("chatter").value,
         'color': document.getElementById("color").value
     });
@@ -1187,9 +1271,9 @@ function addChat(e) {
 document.getElementById("set-gifto").onclick = () => {
     if (mode == 'conversation') {
         chats.push({
-            name: document.getElementById("charname").value,
-            image: noname.includes(document.getElementById("charname").value.toLowerCase()) ? '' : currentImage,
-            attachment: "/nikke-font-generator/images/blabla/gift_opened_template" + (document.getElementById("charname").value.toLowerCase().trim() === "commander" ? "_cmd" : "") + ".png",
+            name: charname.value,
+            image: noname.includes(charname.value.toLowerCase()) ? '' : currentImage,
+            attachment: "/nikke-font-generator/images/blabla/gift_opened_template" + (charname.value.toLowerCase().trim() === "commander" ? "_cmd" : "") + ".png",
             color: document.getElementById("color").value,
             message: ''
         })
@@ -1201,9 +1285,9 @@ document.getElementById("set-gifto").onclick = () => {
 document.getElementById("set-giftu").onclick = () => {
     if (mode == 'conversation') {
         chats.push({
-            name: document.getElementById("charname").value,
-            image: noname.includes(document.getElementById("charname").value.toLowerCase()) ? '' : currentImage,
-            attachment: "/nikke-font-generator/images/blabla/gift_unopened_template" + (document.getElementById("charname").value.toLowerCase().trim() === "commander" ? "_cmd" : "") + ".png",
+            name: charname.value,
+            image: noname.includes(charname.value.toLowerCase()) ? '' : currentImage,
+            attachment: "/nikke-font-generator/images/blabla/gift_unopened_template" + (charname.value.toLowerCase().trim() === "commander" ? "_cmd" : "") + ".png",
             color: document.getElementById("color").value,
             message: ''
         })
@@ -1215,9 +1299,9 @@ document.getElementById("set-giftu").onclick = () => {
 document.getElementById("set-voicecall").onclick = () => {
     if (mode == 'conversation') {
         chats.push({
-            name: document.getElementById("charname").value,
-            image: noname.includes(document.getElementById("charname").value.toLowerCase()) ? '' : currentImage,
-            attachment: "/nikke-font-generator/images/blabla/pcall_template" + (document.getElementById("charname").value.toLowerCase().trim() === "commander" ? "_cmd" : "") + ".png",
+            name: charname.value,
+            image: noname.includes(charname.value.toLowerCase()) ? '' : currentImage,
+            attachment: "/nikke-font-generator/images/blabla/pcall_template" + (charname.value.toLowerCase().trim() === "commander" ? "_cmd" : "") + ".png",
             color: document.getElementById("color").value,
             message: document.getElementById("voicecall-text").value
         })
@@ -1229,9 +1313,9 @@ document.getElementById("set-voicecall").onclick = () => {
 document.getElementById("set-videocall").onclick = () => {
     if (mode == 'conversation') {
         chats.push({
-            name: document.getElementById("charname").value,
-            image: noname.includes(document.getElementById("charname").value.toLowerCase()) ? '' : currentImage,
-            attachment: "/nikke-font-generator/images/blabla/vcall_template" + (document.getElementById("charname").value.toLowerCase().trim() === "commander" ? "_cmd" : "") + ".png",
+            name: charname.value,
+            image: noname.includes(charname.value.toLowerCase()) ? '' : currentImage,
+            attachment: "/nikke-font-generator/images/blabla/vcall_template" + (charname.value.toLowerCase().trim() === "commander" ? "_cmd" : "") + ".png",
             color: document.getElementById("color").value,
             message: document.getElementById("videocall-text").value
         })
@@ -1246,8 +1330,8 @@ document.getElementById("attachment-up").onchange = (e) => {
     filer.onload = (e) => {
         if (mode == 'conversation') {
             chats.push({
-                name: document.getElementById("charname").value,
-                image: noname.includes(document.getElementById("charname").value.toLowerCase()) ? '' : currentImage,
+                name: charname.value,
+                image: noname.includes(charname.value.toLowerCase()) ? '' : currentImage,
                 attachment: e.target.result.toString(),
                 color: document.getElementById("color").value,
                 message: ''
@@ -1319,35 +1403,35 @@ document.getElementById("arrow-toggle").onclick = (e) => {
 }
 
 document.getElementById("set-oth").onclick = (e) => {
-    document.getElementById("charname").value = prevChat;
+    charname.value = prevChat;
     document.getElementById("color").value = '#ffffff';
 }
 
 let prevChat = ''
 document.getElementById("set-com").onclick = (e) => {
-    if (document.getElementById("charname").value.toLowerCase() != 'commander') {
-        prevChat = document.getElementById("charname").value;
+    if (charname.value.toLowerCase() != 'commander') {
+        prevChat = charname.value;
     }
 
-    document.getElementById("charname").value = 'Commander';
+    charname.value = 'Commander';
     document.getElementById("color").value = document.getElementById("com-color").value;
 }
 
 document.getElementById("set-system").onclick = (e) => {
-    if (document.getElementById("charname").value.toLowerCase() != 'commander') {
-        prevChat = document.getElementById("charname").value;
+    if (charname.value.toLowerCase() != 'commander') {
+        prevChat = charname.value;
     }
 
-    document.getElementById("charname").value = 'System';
+    charname.value = 'System';
     document.getElementById("color").value = '#ffffff';
 }
 
 document.getElementById("set-indicator").onclick = (e) => {
-    if (document.getElementById("charname").value.toLowerCase() != 'commander') {
-        prevChat = document.getElementById("charname").value;
+    if (charname.value.toLowerCase() != 'commander') {
+        prevChat = charname.value;
     }
 
-    document.getElementById("charname").value = 'Indicator';
+    charname.value = 'Indicator';
     document.getElementById("color").value = '#ffffff';
 }
 
@@ -1447,12 +1531,12 @@ document.getElementById("char-pres-up").oninput = (e) => {
                         currentImage = `https://nkas.pages.dev/characters/${nikkepfps[results[0].target]}.png`;
                     }
                 }
-                document.getElementById("pfp-preview").src = currentImage;
+                pfpPreview.src = currentImage;
             } else {
-                document.getElementById("pfp-preview").src = `/nikke-font-generator/images/blabla/pfp/nochat.png`;
+                pfpPreview.src = `/nikke-font-generator/images/blabla/pfp/nochat.png`;
             }
         } else {
-            document.getElementById("pfp-preview").src = `/nikke-font-generator/images/blabla/pfp/nochat.png`;
+            pfpPreview.src = `/nikke-font-generator/images/blabla/pfp/nochat.png`;
         }
     }
 }
@@ -1535,7 +1619,7 @@ let mousecapture = [0, 0];
 let previous = [0, 0];
 let dragging = false;
 
-document.querySelectorAll('canvas#blabla-canvas')[0].addEventListener('pointerdown', (e) => {
+canvas.addEventListener('pointerdown', (e) => {
     if (dragging) return;
     dragging = true;
 
@@ -1552,18 +1636,19 @@ document.querySelectorAll('canvas#blabla-canvas')[0].addEventListener('pointerdo
     }
 });
 
-document.querySelectorAll('canvas#blabla-canvas')[0].addEventListener('pointermove', (e) => {
+canvas.addEventListener('pointermove', (e) => {
     if (!dragging) return;
 
     if (dragOn) {
-        ypos = e.clientY + (previous[1] - mousecapture[1]);
-        document.getElementById("ypos").value = ypos;
+        const rect = canvas.getBoundingClientRect();
+        ypos = previous[1] + (e.clientY - mousecapture[1]) * window.innerHeight / rect.height;
+        document.getElementById("ypos").value = ypos.toFixed(2);
     }
 
     generateBlabla();
 });
 
-document.querySelectorAll('canvas#blabla-canvas')[0].addEventListener('pointerup', (e) => {
+canvas.addEventListener('pointerup', (e) => {
     if (!dragging) return;
     dragging = false;
 
