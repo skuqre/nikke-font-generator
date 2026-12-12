@@ -1,7 +1,5 @@
 ---
 import '../components/GlobalStyle.astro';
-
-import npcs from '../../public/blabla-npcs.json'
 ---
 
 <html lang="en">
@@ -45,6 +43,11 @@ import npcs from '../../public/blabla-npcs.json'
 
                 background-repeat: no-repeat;
                 background-position: 50% 50%;
+
+                object-fit: contain;
+                object-position: bottom;
+                pointer-events: all;
+                cursor: pointer;
             }
 
             img.npc:hover {
@@ -107,9 +110,7 @@ import npcs from '../../public/blabla-npcs.json'
 
         <br>
         <h2>NPCs</h2>
-        <div class="npc-table">
-            { npcs.map((e) => <img src={ (e[2] === "" ? "https://nikke-db-legacy.pages.dev/images/sprite/" : (e[2] === "nkas" ? "https://nkas.pages.dev/characters_missing_si/" : "https://nkas.pages.dev/characters/")) + e[1] + ".png"} alt={e[0]} title={e[0]} class="npc" />) }
-        </div>
+        <div class="npc-table" id="npcs"></div>
 
         <br>
         <h2>Raptures</h2>
@@ -121,6 +122,7 @@ import npcs from '../../public/blabla-npcs.json'
         <script type="module">
             const skinsElement = document.getElementById("skins");
             const rapturesElement = document.getElementById("raptures");
+            const npcsElement = document.getElementById("npcs");
 
             // populate skin list
             const skinFetch = await fetch("https://nkas.pages.dev/nk_data/skins.json");
@@ -128,6 +130,8 @@ import npcs from '../../public/blabla-npcs.json'
 
             const nkasL2dFetch = await fetch("https://nkas-l2d.pages.dev/characters.json");
             const nkasL2dData = await nkasL2dFetch.json();
+
+            const addedSkins = [];
 
             for (let i = 0; i < skinData.length; i++) {
                 const skin = skinData[i];
@@ -138,35 +142,9 @@ import npcs from '../../public/blabla-npcs.json'
                 img.alt = (nkasL2dData[cid] ?? "Name unavailable, check later!");
                 img.title = (nkasL2dData[cid] ?? "Name unavailable, check later!");
                 img.src = "https://nkas.pages.dev/characters/si_c" + skin[0] + "_" + skin[1] + "_s.png";
+
+                addedSkins.push(`si_c${skin[0]}_${skin[1]}_s`);
                 skinsElement.appendChild(img);
-            }
-
-            const rapturesFetch = await fetch("https://nkas.pages.dev/nk_data/beastiary_index.json");
-            const rapturesData = await rapturesFetch.json();
-
-            for (const i of rapturesData) {
-                const raptureData = await (await fetch("https://nkas.pages.dev/nk_data/beastiary/" + i.id + ".json")).json()
-
-                const allValues = Object.values(raptureData["rid"]);
-                if (allValues.every(e => e === allValues[0])) {
-                    const img = document.createElement("img");
-                    img.classList.add('npc');
-                    img.alt = "Rapture: " + raptureData.name;
-                    img.alt = img.alt.toLowerCase();
-                    img.title = img.alt;
-                    img.src = "https://nkas.pages.dev/monsters/si_" + allValues[0] + ".png";
-                    rapturesElement.appendChild(img);
-                } else {
-                    for (const j of Object.keys(raptureData["rid"])) {
-                        const img = document.createElement("img");
-                        img.classList.add('npc');
-                        img.alt = "Rapture: " + raptureData.name + " " + j;
-                        img.alt = img.alt.toLowerCase();
-                        img.title = img.alt;
-                        img.src = "https://nkas.pages.dev/monsters/si_" + raptureData["rid"][j] + ".png";
-                        rapturesElement.appendChild(img);
-                    }
-                }
             }
 
             const nikkeggData = await (await fetch('https://nkas.pages.dev/nk_data/nikkegg/characters.json')).json();
@@ -178,10 +156,12 @@ import npcs from '../../public/blabla-npcs.json'
                 }
 
                 pfp[e.manufacturer.toLowerCase()].push({
-                    img: "https://nkas.pages.dev/characters/" + e.img + ".png",
+                    img: e.img,
                     name: e.name
                 });
             });
+
+            const addedPlayable = [];
 
             (['elysion', 'missilis', 'tetra', 'pilgrim', 'abnormal']).forEach((s) => {
                 pfp[s].forEach((e) => {
@@ -189,20 +169,70 @@ import npcs from '../../public/blabla-npcs.json'
                     img.classList.add('npc');
                     img.alt = e.name;
                     img.title = e.name;
-                    img.src = e.img;
+                    img.src = `https://nkas.pages.dev/characters/${e.img}.png`;
                     document.getElementById(s).appendChild(img);
+
+                    addedPlayable.push(e.img);
                 });
             });
 
-            const npcs = document.getElementsByClassName("npc");
+            for (const i of Object.keys(nkasL2dData)) {
+                const rid = `si_${i}_s`;
+                if (!addedPlayable.includes(rid) && !addedSkins.includes(rid)) {
+                    const img = document.createElement("img");
+                    img.classList.add('npc');
+                    img.alt = nkasL2dData[i];
+                    img.title = nkasL2dData[i];
+                    img.src = `https://nkas.pages.dev/characters/${rid}.png`;
+                    img.onerror = () => {
+                        img.src = `https://nkas.pages.dev/characters_missing_si/${rid}.png`;
+                        img.onerror = () => {
+                            img.remove();
+                            img.onerror = null;
+                        };
+                    }
+                    npcsElement.appendChild(img);
+                }
+            }
+
+            const rapturesFetch = await fetch("https://nkas.pages.dev/nk_data/beastiary_index.json");
+            const rapturesData = await rapturesFetch.json();
+            const addedRaptures = [];
+
+            for (const i of rapturesData) {
+                const allValues = Object.values(i["rid"]);
+                if (allValues.every(e => e === allValues[0])) {
+                    if (addedRaptures.includes(allValues[0])) continue;
+                    const img = document.createElement("img");
+                    img.classList.add('npc');
+                    img.alt = "Rapture: " + i.name;
+                    img.title = img.alt;
+                    img.src = "https://nkas.pages.dev/monsters/si_" + allValues[0] + ".png";
+                    rapturesElement.appendChild(img);
+                    addedRaptures.push(allValues[0]);
+                } else {
+                    for (const j of Object.keys(i["rid"])) {
+                        if (addedRaptures.includes(j)) continue;
+                        const img = document.createElement("img");
+                        img.classList.add('npc');
+                        img.alt = "Rapture: " + i.name + " " + j;
+                        img.title = img.alt;
+                        img.src = "https://nkas.pages.dev/monsters/si_" + i["rid"][j] + ".png";
+                        rapturesElement.appendChild(img);
+                        addedRaptures.push(j);
+                    }
+                }
+            }
+
+            const imgs = [...document.querySelectorAll("img.npc")];
             const alert = document.getElementsByClassName("alert")[0];
             var prevTimeout = null;
 
-            for (let i = 0; i < npcs.length; i++) {
-                npcs[i].onclick = async (e) => {
+            for (const i of imgs) {
+                i.onclick = async () => {
                     try {
-                        await navigator.clipboard.writeText(npcs[i].alt);
-                        alert.innerHTML = 'Copied "' + npcs[i].alt + '" to clipboard.'
+                        await navigator.clipboard.writeText(i.alt);
+                        alert.innerHTML = 'Copied "' + i.alt + '" to clipboard.'
                         alert.style.top = '16px';
 
                         if (prevTimeout != null) {
@@ -212,23 +242,7 @@ import npcs from '../../public/blabla-npcs.json'
                             alert.style.top = '-300px';
                         }, 2000);
                     } catch (err) {
-                        
                     }
-                }
-
-                const originalSrc = npcs[i].src;
-                const natWidth = npcs[i].naturalWidth;
-                const natHeight = npcs[i].naturalHeight;
-                const imgWidthFinal = (128 / natHeight) * natWidth;
-                const imgHeightFinal = (128 / natWidth) * natHeight;
-
-                npcs[i].src = "/nikke-font-generator/images/transparent.png";
-                npcs[i].style.backgroundImage = `url('${originalSrc}')`;
-
-                if (natHeight >= natWidth) {
-                    npcs[i].style.backgroundSize = `${imgWidthFinal}px 128px`;
-                } else if (natHeight < natWidth) {
-                    npcs[i].style.backgroundSize = `128px ${imgHeightFinal}px`;
                 }
             }
         </script>

@@ -67,62 +67,33 @@ var profile = {
 var mode = 'conversation';
 
 let nikkepfps = {}
-const response = await fetch('https://nkas.pages.dev/nk_data/nikkegg/characters.json');
-response.json().then((e) => {
-    for (let i = 0; i < e.length; i++) {
-        nikkepfps[e[i].name.toLowerCase()] = e[i].img;
-    }
-});
-
-const response2 = await fetch('/nikke-font-generator/blabla-npcs.json');
-response2.json().then((e) => {
-    for (let i = 0; i < e.length; i++) {
-        var toadd = e[i][1];
-
-        if (e[i][2] === "")
-            toadd += "_NIKKEDB";
-        else if (e[i][2] === "nkas")
-            toadd += "_NKAS"
-
-        nikkepfps[e[i][0]] = toadd;
-    }
-});
 
 // populate skins
-const skinFetch = await fetch("https://nkas.pages.dev/nk_data/skins.json");
-const skinData = await skinFetch.json();
-
 const nkasL2dFetch = await fetch("https://nkas-l2d.pages.dev/characters.json");
 const nkasL2dData = await nkasL2dFetch.json();
 
-for (let i = 0; i < skinData.length; i++) {
-    const skin = skinData[i];
-    const cid = "c" + skin[0] + "_" + skin[1];
-
-    const pngName = (nkasL2dData[cid] ?? "Name unavailable, check later!").toLowerCase();
-    const pngSrc = "si_c" + skin[0] + "_" + skin[1] + "_s";
-
-    nikkepfps[pngName] = pngSrc;
+for (const i of Object.keys(nkasL2dData)) {
+    nikkepfps[nkasL2dData[i]] = `si_${i}_s`;
 }
 
 const rapturesFetch = await fetch("https://nkas.pages.dev/nk_data/beastiary_index.json");
 rapturesFetch.json().then(rapturesData => {
+    const addedRaptures = [];
     for (const i of rapturesData) {
-        fetch("https://nkas.pages.dev/nk_data/beastiary/" + i.id + ".json")
-            .then(d => d.json().then((raptureData => {
-                const allValues = Object.values(raptureData["rid"]);
-                if (allValues.every(e => e === allValues[0])) {
-                    let pngName = "Rapture: " + raptureData.name;
-                    pngName = pngName.toLowerCase();
-                    nikkepfps[pngName] = "si_" + allValues[0];
-                } else {
-                    for (const j of Object.keys(raptureData["rid"])) {
-                        let pngName = "Rapture: " + raptureData.name + " " + j;
-                        pngName = pngName.toLowerCase();
-                        nikkepfps[pngName] = "si_" + raptureData["rid"][j];
-                    }
-                }
-            })));
+        const allValues = Object.values(i["rid"]);
+        if (allValues.every(e => e === allValues[0])) {
+            if (addedRaptures.includes(allValues[0])) continue;
+            let pngName = "Rapture: " + i.name;
+            nikkepfps[pngName] = "si_" + allValues[0];
+            addedRaptures.push(allValues[0]);
+        } else {
+            for (const j of Object.keys(i["rid"])) {
+                if (addedRaptures.includes(i["rid"][j])) continue;
+                let pngName = "Rapture: " + i.name + " " + j;
+                nikkepfps[pngName] = "si_" + i["rid"][j];
+                addedRaptures.push(i["rid"][j]);
+            }
+        }
     }
 });
 
@@ -1181,7 +1152,6 @@ document.getElementById("char-img-up").onchange = (e) => {
     }
 }
 
-// in loaded
 const avatarPresets = {
     "Anis": "https://nkas.pages.dev/characters/si_c012_00_s.png"
 };
@@ -1211,6 +1181,10 @@ function updatePresetList() {
     for (const i of Object.keys(avatarPresets)) {
         const div = document.createElement("div");
         div.classList.add("input-option", "option-no-hover", "avatar-preset");
+        div.onclick = () => {
+            currentImage = avatarPresets[i];
+            pfpPreview.src = currentImage;
+        }
 
         const img = document.createElement("img");
         img.width = 52;
@@ -1514,21 +1488,23 @@ document.getElementById("ypos").oninput = (e) => {
     generateBlabla();
 }
 
-document.getElementById("char-pres-up").oninput = (e) => {
+document.getElementById("char-pres-up").oninput = async (e) => {
     currentImage = '';
+
     if (Object.keys(nikkepfps).length > 0) {
         if (document.getElementById("char-pres-up").value.trim().length > 0) {
             const results = fuzzysort.go(document.getElementById("char-pres-up").value, Object.keys(nikkepfps));
             if (results.length > 0) {
-                if (document.getElementById("char-pres-up").value.startsWith("rapture")) {
+                if (document.getElementById("char-pres-up").value.toLowerCase().startsWith("rapture")) {
                     currentImage = `https://nkas.pages.dev/monsters/${nikkepfps[results[0].target]}.png`;
                 } else {
-                    if (nikkepfps[results[0].target].endsWith("_NIKKEDB")) {
-                        currentImage = `https://nikke-db-legacy.pages.dev/images/sprite/${nikkepfps[results[0].target].replace("_NIKKEDB", "")}.png`;
-                    } else if (nikkepfps[results[0].target].endsWith("_NKAS")) {
-                        currentImage = `https://nkas.pages.dev/characters_missing_si/${nikkepfps[results[0].target].replace("_NKAS", "")}.png`;
+                    const url = `https://nkas.pages.dev/characters/${nikkepfps[results[0].target]}.png`;
+                    const murl = `https://nkas.pages.dev/characters_missing_si/${nikkepfps[results[0].target]}.png`;
+                    const response = await fetch(url, { method: 'HEAD' });
+                    if (response.ok && response.headers.get('content-type') === "image/png") {
+                        currentImage = url;
                     } else {
-                        currentImage = `https://nkas.pages.dev/characters/${nikkepfps[results[0].target]}.png`;
+                        currentImage = murl;
                     }
                 }
                 pfpPreview.src = currentImage;
@@ -1541,56 +1517,65 @@ document.getElementById("char-pres-up").oninput = (e) => {
     }
 }
 
-document.getElementById("char-pres-edit").oninput = (e) => {
-    if (Object.keys(nikkepfps).length > 0 && chats[parseInt(document.getElementById("message-index-edit").value)] != null) {
-        if (document.getElementById("char-pres-edit").value.trim().length > 0) {
-            const results = fuzzysort.go(document.getElementById("char-pres-edit").value, Object.keys(nikkepfps));
+const pfpPreviewEdit = document.getElementById("pfp-preview-edit");
+const charPresEdit = document.getElementById("char-pres-edit");
+
+charPresEdit.oninput = async (e) => {
+    const msgIndex = parseInt(document.getElementById("message-index-edit").value);
+    if (Object.keys(nikkepfps).length > 0 && chats[msgIndex] != null) {
+        if (charPresEdit.value.trim().length > 0) {
+            const results = fuzzysort.go(charPresEdit.value, Object.keys(nikkepfps));
             if (results.length > 0) {
-                if (document.getElementById("char-pres-edit").value.startsWith("rapture")) {
-                    chats[parseInt(document.getElementById("message-index-edit").value)].image = `https://nkas.pages.dev/monsters/${nikkepfps[results[0].target]}.png`;
+                if (charPresEdit.value.toLowerCase().startsWith("rapture")) {
+                    chats[msgIndex].image = `https://nkas.pages.dev/monsters/${nikkepfps[results[0].target]}.png`;
                 } else {
-                    if (nikkepfps[results[0].target].endsWith("_NIKKEDB")) {
-                        chats[parseInt(document.getElementById("message-index-edit").value)].image = `https://nkas.pages.dev/characters_missing_si/${nikkepfps[results[0].target].replace("_NIKKEDB", "")}.png`;
+                    const url = `https://nkas.pages.dev/characters/${nikkepfps[results[0].target]}.png`;
+                    const murl = `https://nkas.pages.dev/characters_missing_si/${nikkepfps[results[0].target]}.png`;
+                    const response = await fetch(url, { method: 'HEAD' });
+                    if (response.ok && response.headers.get('content-type') === "image/png") {
+                        chats[msgIndex].image = url;
                     } else {
-                        chats[parseInt(document.getElementById("message-index-edit").value)].image = `https://nkas.pages.dev/characters/${nikkepfps[results[0].target]}.png`;
+                        chats[msgIndex].image = murl;
                     }
                 }
-
-                let fuck = chats[parseInt(document.getElementById("message-index-edit").value)].image;
-                document.getElementById("pfp-preview-edit").src = fuck;
+                pfpPreviewEdit.src = chats[msgIndex].image;
             } else {
-                document.getElementById("pfp-preview-edit").src = '/nikke-font-generator/images/blabla/pfp/nochat.png';
+                pfpPreviewEdit.src = '/nikke-font-generator/images/blabla/pfp/nochat.png';
             }
         } else {
-            document.getElementById("pfp-preview-edit").src = '/nikke-font-generator/images/blabla/pfp/nochat.png';
+            pfpPreviewEdit.src = '/nikke-font-generator/images/blabla/pfp/nochat.png';
         }
 
         generateBlabla();
     }
 }
 
-document.getElementById("char-pres-edit-p").oninput = (e) => {
+const charPresEditP = document.getElementById("char-pres-edit-p");
+const pfpPreviewEditP = document.getElementById("pfp-preview-edit-p");
+
+charPresEditP.oninput = async (e) => {
     if (Object.keys(nikkepfps).length > 0) {
-        if (document.getElementById("char-pres-edit-p").value.trim().length > 0) {
-            const results = fuzzysort.go(document.getElementById("char-pres-edit-p").value, Object.keys(nikkepfps));
+        if (charPresEditP.value.trim().length > 0) {
+            const results = fuzzysort.go(charPresEditP.value, Object.keys(nikkepfps));
             if (results.length > 0) {
-                if (document.getElementById("char-pres-edit-p").value.startsWith("rapture")) {
+                if (charPresEdit.value.toLowerCase().startsWith("rapture")) {
                     profile.image = `https://nkas.pages.dev/monsters/${nikkepfps[results[0].target]}.png`;
-                }
-                else {
-                    if (nikkepfps[results[0].target].endsWith("_NIKKEDB")) {
-                        profile.image = `https://nkas.pages.dev/characters_missing_si/${nikkepfps[results[0].target].replace("_NIKKEDB", "")}.png`;
+                } else {
+                    const url = `https://nkas.pages.dev/characters/${nikkepfps[results[0].target]}.png`;
+                    const murl = `https://nkas.pages.dev/characters_missing_si/${nikkepfps[results[0].target]}.png`;
+                    const response = await fetch(url, { method: 'HEAD' });
+                    if (response.ok && response.headers.get('content-type') === "image/png") {
+                        profile.image = url;
                     } else {
-                        profile.image = `https://nkas.pages.dev/characters/${nikkepfps[results[0].target]}.png`;
+                        profile.image = murl;
                     }
                 }
-                let fuck = profile.image;
-                document.getElementById("pfp-preview-edit-p").src = fuck;
+                pfpPreviewEditP.src = profile.image;
             } else {
-                document.getElementById("pfp-preview-edit-p").src = '/nikke-font-generator/images/blabla/pfp/nochat.png';
+                pfpPreviewEditP.src = '/nikke-font-generator/images/blabla/pfp/nochat.png';
             }
         } else {
-            document.getElementById("pfp-preview-edit-p").src = '/nikke-font-generator/images/blabla/pfp/nochat.png';
+            pfpPreviewEditP.src = '/nikke-font-generator/images/blabla/pfp/nochat.png';
         }
 
         generateBlabla();
