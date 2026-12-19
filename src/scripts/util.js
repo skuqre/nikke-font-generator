@@ -28,7 +28,7 @@ export function draw9slice(ctx, img2, squareslice, x, y, w, h, color = "#ffffff"
     ch = ch < 0 ? 0 : ch;
 
     x = Math.round(x);
-    y = Math.ceil(y);
+    y = Math.round(y);
 
     // corners
     ctx.drawImage(img, 0, 0, sx, sy, x, y, sx, sy); // top left
@@ -39,10 +39,10 @@ export function draw9slice(ctx, img2, squareslice, x, y, w, h, color = "#ffffff"
     // sides
     ctx.drawImage(img, 0, sy, sx, sh, x, y + sy, sx, ch); // left
     ctx.drawImage(img, sx + sw, sy, img.width - (sx + sw), sh, x + sx + cw, y + sy, img.width - (sx + sw), ch); // right
-    ctx.drawImage(img, sx, 0, sw, sy, x + sx, y, Math.ceil(cw), sy) // up
-    ctx.drawImage(img, sx, sy + sh, sw, img.height - (sy + sh), x + sx, y + sy + ch, Math.ceil(cw), img.height - (sy + sh)) // down
+    ctx.drawImage(img, sx, 0, sw, sy, x + sx, y, Math.round(cw), sy) // up
+    ctx.drawImage(img, sx, sy + sh, sw, img.height - (sy + sh), x + sx, y + sy + ch, Math.round(cw), img.height - (sy + sh)) // down
 
-    ctx.drawImage(img, sx, sy, sw, sh, x + sx, y + sy, Math.ceil(cw), ch); // center
+    ctx.drawImage(img, sx, sy, sw, sh, x + sx, y + sy, Math.round(cw), ch); // center
 }
 
 export const eyeOn = `<i class='bx bx-show-alt'></i>`

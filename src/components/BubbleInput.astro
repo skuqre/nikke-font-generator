@@ -11,6 +11,14 @@
         </div>
         <div class="row takeheight">
             <textarea id="dialog" class="fullwidth" placeholder="What the character will be saying..." autocomplete="off"></textarea>
+            <select id="quality-scale" value="1.2" autocomplete="off">
+                <option value="1.0">1.0x</option>
+                <option value="1.2" selected>1.2x</option>
+                <option value="1.5">1.5x</option>
+                <option value="2.0">2.0x</option>
+                <option value="3.0">3.0x</option>
+                <option value="4.0">4.0x</option>
+            </select>
             <div class="input-button square" id="colors-open">
                 <i class='bx bx-palette'></i>
             </div>
@@ -23,6 +31,11 @@
         <div class="row">
             <div class="input-button fullwidth" id="autocolor-toggle">
                 <span>Automatically change Color Bar: ON</span>
+            </div>
+        </div>
+        <div class="row">
+            <div class="input-button fullwidth" id="autoscale-toggle">
+                <span>Automatically scale down: ON</span>
             </div>
         </div>
     </div>

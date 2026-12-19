@@ -90,7 +90,7 @@ const randomBubble = [
 //
 
 const bubbleCanvas = document.getElementById("bubble-canvas");
-const bubbleCtx = bubbleCanvas.getContext("2d", {willReadFrequently: true});
+const bubbleCtx = bubbleCanvas.getContext("2d", { willReadFrequently: true });
 
 const inputName = document.getElementById("name");
 const inputDialog = document.getElementById("dialog");
@@ -103,6 +103,7 @@ inputColor.addEventListener("input", draw);
 const buttonDraw = document.getElementById("generate");
 const buttonDownload = document.getElementById("download");
 const buttonAutoColor = document.getElementById("autocolor-toggle");
+const buttonAutoScale = document.getElementById("autoscale-toggle");
 
 buttonDraw.addEventListener("click", draw);
 buttonDownload.addEventListener("click", downloadImage);
@@ -112,62 +113,78 @@ buttonAutoColor.addEventListener("click", () => {
     buttonAutoColor.innerHTML = `<span>Automatically change Color Bar: ${autocolor ? "ON" : "OFF"}</span>`;
 });
 
-const bubbleShadowPadding = 22;
-const bubble9SliceSquare = [
-    bubbleShadowPadding,
-    bubbleShadowPadding,
-    468,
-    115
-];
-const bubbleMaxWidth = bubbleShadowPadding * 2 + 388;
+let bubbleScale = 1.2;
+let autoscale = true;
+
+buttonAutoScale.addEventListener("click", () => {
+    autoscale = !autoscale;
+    buttonAutoScale.innerHTML = `<span>Automatically scale down: ${autoscale ? "ON" : "OFF"}</span>`;
+    draw();
+});
+
+const selectScale = document.getElementById("quality-scale");
+selectScale.addEventListener("input", () => {
+    bubbleScale = parseFloat(selectScale.value);
+    draw();
+});
 
 function draw() {
     if (!loaded) return;
 
-    bubbleCtx.clearRect(0, 0, bubbleCanvas.width, bubbleCanvas.height);
-    bubbleCanvas.width = 1000;
-    bubbleCanvas.height = 2000;
+    const bubbleShadowPadding = 22;
+    const bubble9SliceSquare = [
+        bubbleShadowPadding,
+        bubbleShadowPadding,
+        468,
+        115
+    ];
+    const bubbleMaxWidth = bubbleShadowPadding * 2 + 388 * bubbleScale;
+
+    bubbleCtx.clearRect(0, 0, bubbleCanvas.width * bubbleScale, bubbleCanvas.height * bubbleScale);
+    bubbleCanvas.width = 1000 * bubbleScale;
+    bubbleCanvas.height = 2000 * bubbleScale;
 
     bubbleCtx.shadowColor = inputColor.value + "80";
     bubbleCtx.shadowBlur = 3;
 
+    const colorBarPos = bubbleShadowPadding + 16 * bubbleScale;
     bubbleCtx.fillStyle = inputColor.value;
-    bubbleCtx.fillRect(bubbleShadowPadding + 16, bubbleShadowPadding + 16, 4, 20)
+    bubbleCtx.fillRect(colorBarPos, colorBarPos, 4 * bubbleScale, 20 * bubbleScale)
 
     bubbleCtx.shadowColor = "#ffffff00";
     bubbleCtx.shadowBlur = 0;
 
-    const nameX = bubbleShadowPadding + 16 + 4 + 8 + 2;
-    const nameY = bubbleShadowPadding + 16 + 11;
+    const nameX = bubbleShadowPadding + (16 + 4 + 8 + 2) * bubbleScale;
+    const nameY = bubbleShadowPadding + (16 + 11) * bubbleScale;
 
-    bubbleCtx.font = "18px PEB";
-    bubbleCtx.letterSpacing = "0.4px";
+    bubbleCtx.font = `${18 * bubbleScale}px PEB`;
+    bubbleCtx.letterSpacing = `${0.4 * bubbleScale}px`;
     bubbleCtx.fillStyle = "#fff";
     bubbleCtx.textBaseline = "middle";
     bubbleCtx.fillText(inputName.value, nameX, nameY);
 
     const nameWidth = bubbleCtx.measureText(inputName.value).width;
 
-    bubbleCtx.font = "17px PB";
-    bubbleCtx.letterSpacing = "0.2px";
+    bubbleCtx.font = `${17 * bubbleScale}px PB`;
+    bubbleCtx.letterSpacing = `${0.2 * bubbleScale}px`;
     bubbleCtx.fillStyle = "#ddd";
     bubbleCtx.textBaseline = "top";
 
-    const dialogMaxWidth = bubbleMaxWidth - bubbleShadowPadding * 2 - 16 * 4;
+    const dialogMaxWidth = bubbleMaxWidth - bubbleShadowPadding * 2 - 16 * 4 * bubbleScale;
 
     // bubbleCtx.fillRect(bubbleShadowPadding + 16 + 4 + 8 + 2, bubbleShadowPadding + 16 + 32, dialogMaxWidth, 100);
 
-    const dialogX = bubbleShadowPadding + 16 + 4 + 8 + 2;
-    const dialogY = bubbleShadowPadding + 16 + 36;
+    const dialogX = bubbleShadowPadding + (16 + 4 + 8 + 2) * bubbleScale;
+    const dialogY = bubbleShadowPadding + (16 + 36) * bubbleScale;
 
     let lines = getLinesForParagraphs(bubbleCtx, inputDialog.value, dialogMaxWidth);
-    let yoffset = 26;
+    let yoffset = 26 * bubbleScale;
 
     let maxWidth = 0;
     let lastY = 0;
 
     for (let i = 0; i < lines.length; i++) {
-        bubbleCtx.fillText(lines[i] || "",  dialogX, dialogY + i * yoffset, dialogMaxWidth);
+        bubbleCtx.fillText(lines[i] || "", dialogX, dialogY + i * yoffset, dialogMaxWidth);
 
         const metrics = bubbleCtx.measureText(lines[i]);
 
@@ -180,14 +197,19 @@ function draw() {
 
     bubbleCtx.globalCompositeOperation = "destination-over";
     const calcBubbleWidth = Math.min(bubbleMaxWidth, maxWidth + dialogX * 2);
-    const calcBubbleHeight = lastY + yoffset + 16 + 20;
-    draw9slice(bubbleCtx, bubble, bubble9SliceSquare, 0, 0, Math.max(calcBubbleWidth, 300, nameWidth + nameX * 2), calcBubbleHeight);
+    const calcBubbleHeight = lastY + yoffset + 16 * bubbleScale + 20;
+    draw9slice(bubbleCtx, bubble, bubble9SliceSquare, 0, 0, Math.max(calcBubbleWidth, 300 * bubbleScale, nameWidth + nameX * 2), calcBubbleHeight);
     bubbleCtx.globalCompositeOperation = "source-over";
 
     const newCanvas = trimCanvas(bubbleCanvas);
-    bubbleCanvas.width = newCanvas.width;
-    bubbleCanvas.height = newCanvas.height;
-    bubbleCtx.drawImage(newCanvas, 0, 0);
+
+    const invS = 1 / bubbleScale;
+    const scaledX = newCanvas.width * (autoscale ? invS : 1);
+    const scaledY = newCanvas.height * (autoscale ? invS : 1);
+
+    bubbleCanvas.width = scaledX;
+    bubbleCanvas.height = scaledY;
+    bubbleCtx.drawImage(newCanvas, 0, 0, scaledX, scaledY);
 }
 
 function getLines(ctx, text, maxWidth) {
@@ -256,7 +278,8 @@ let loaded = false;
 
 setTimeout(() => {
     inputName.value = "Anis";
-    inputDialog.value = randomBubble[Math.floor(Math.random() * (randomBubble.length - 1))];
+    // inputDialog.value = randomBubble[Math.floor(Math.random() * (randomBubble.length - 1))];
+    inputDialog.value = "The quick brown fox jumps over the lazy dog.";
     inputColor.value = "#f3b935";
 
     loaded = true;
@@ -298,7 +321,7 @@ colorsAdd.addEventListener("click", () => {
 function updateColorsList() {
     colorsList.innerHTML = "";
     // colorKeyElements = [];
-    const results = fuzzysort.go(colorsSearch.value, Object.keys(colorData), {all: true});
+    const results = fuzzysort.go(colorsSearch.value, Object.keys(colorData), { all: true });
 
     for (const i of results) {
         const div = document.createElement("div");

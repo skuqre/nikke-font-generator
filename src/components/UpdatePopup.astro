@@ -1,20 +1,16 @@
 ---
 import {marked} from 'marked';
 
-const updateName = "Awesome Blabla Updates";
-const updateDate = "December 12, 2026";
+const updateName = "Awesome Bubble Update";
+const updateDate = "December 19, 2026";
 const updateContent = `
-![](https://anis.is-ne.at/7Y5jFLNcA.png)
-
-nevermind
-
-**Blabla**
-- Removed legacy avatars from NIKKE-DB. If you were using it... head to NIKKE-DB and download from there.
-- Avatars are now always latest from NKAS's Viewer list.
-- Improved how Rapture avatars are loaded.
-- Optimized the [Blabla PFPs](/nikke-font-generator/blabla-pfps/) page. Removed Exceeds from search too, as they're visually similar.
-- Added the ability to set the avatar by pressing the preset image.
-- I'm gonna be sunsetting blabla-npcs.json soon!
+**Bubble**
+- Added a quality scale dropdown.
+  This allows you to have higher quality Bubbles, text and all.
+- Bubbles are now 1.2x by default. Text should look way more high quality!
+- The Bubble automatically scales down to the inverse of the quality scale (1/scale). 
+  You can disable the automatic scale down behavior as well to get the full quality of the Bubble.
+- Higher quality scales may lag the tool when typing.
 `;
 ---
 
