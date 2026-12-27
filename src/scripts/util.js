@@ -1,20 +1,30 @@
-export function draw9slice(ctx, img2, squareslice, x, y, w, h, color = "#ffffff") {
-    const canvasTemp = document.createElement("canvas");
-    const ctxTemp = canvasTemp.getContext("2d");
+const tinted9SliceCache = new Map();
 
-    canvasTemp.width = img2.width;
-    canvasTemp.height = img2.height;
+function getTinted9Slice(img, color) {
+    if (color === "#ffffff") return img;
 
-    if (color != '#ffffff') {
-        ctxTemp.fillStyle = color;
-        ctxTemp.fillRect(0, 0, canvasTemp.width, canvasTemp.height);
-        ctxTemp.globalCompositeOperation = "destination-in";
+    let byColor = tinted9SliceCache.get(img);
+    if (!byColor) tinted9SliceCache.set(img, (byColor = new Map()));
+
+    let canvas = byColor.get(color);
+    if (!canvas) {
+        canvas = document.createElement("canvas");
+        canvas.width = img.width;
+        canvas.height = img.height;
+
+        const c = canvas.getContext("2d");
+        c.fillStyle = color;
+        c.fillRect(0, 0, canvas.width, canvas.height);
+        c.globalCompositeOperation = "destination-in";
+        c.drawImage(img, 0, 0);
+
+        byColor.set(color, canvas);
     }
+    return canvas;
+}
 
-    ctxTemp.drawImage(img2, 0, 0);
-    ctxTemp.globalCompositeOperation = "source-over";
-
-    let img = canvasTemp;
+export function draw9slice(ctx, image, squareslice, x, y, w, h, color = "#ffffff") {
+    const img = getTinted9Slice(image, color);
 
     const sx = squareslice[0];
     const sy = squareslice[1];
@@ -26,6 +36,9 @@ export function draw9slice(ctx, img2, squareslice, x, y, w, h, color = "#ffffff"
 
     cw = cw < 0 ? 0 : cw;
     ch = ch < 0 ? 0 : ch;
+
+    cw = Math.round(cw);
+    ch = Math.round(ch);
 
     x = Math.round(x);
     y = Math.round(y);
@@ -39,10 +52,10 @@ export function draw9slice(ctx, img2, squareslice, x, y, w, h, color = "#ffffff"
     // sides
     ctx.drawImage(img, 0, sy, sx, sh, x, y + sy, sx, ch); // left
     ctx.drawImage(img, sx + sw, sy, img.width - (sx + sw), sh, x + sx + cw, y + sy, img.width - (sx + sw), ch); // right
-    ctx.drawImage(img, sx, 0, sw, sy, x + sx, y, Math.round(cw), sy) // up
-    ctx.drawImage(img, sx, sy + sh, sw, img.height - (sy + sh), x + sx, y + sy + ch, Math.round(cw), img.height - (sy + sh)) // down
+    ctx.drawImage(img, sx, 0, sw, sy, x + sx, y, cw, sy) // up
+    ctx.drawImage(img, sx, sy + sh, sw, img.height - (sy + sh), x + sx, y + sy + ch, cw, img.height - (sy + sh)) // down
 
-    ctx.drawImage(img, sx, sy, sw, sh, x + sx, y + sy, Math.round(cw), ch); // center
+    ctx.drawImage(img, sx, sy, sw, sh, x + sx, y + sy, cw, ch); // center
 }
 
 export const eyeOn = `<i class='bx bx-show-alt'></i>`

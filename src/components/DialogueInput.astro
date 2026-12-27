@@ -44,15 +44,15 @@
         <div class="row takeheight charedit" style="align-items: flex-end;">
             <div class="column">
                 <span>X</span>
-                <input type="number" id="xposch" step="10" class="fullwidth" value="0" />
+                <input type="number" id="xposch" autocomplete="off" step="10" class="fullwidth" value="0" />
             </div>
             <div class="column">
                 <span>Y</span>
-                <input type="number" id="yposch" step="10" class="fullwidth" value="0" />
+                <input type="number" id="yposch" autocomplete="off" step="10" class="fullwidth" value="0" />
             </div>
             <div class="column">
                 <span>Scale</span>
-                <input type="number" id="scalech" step="10" class="fullwidth" value="0" />
+                <input type="number" id="scalech" autocomplete="off" step="10" class="fullwidth" value="0" />
             </div>
             <div class="input-button square" id="visibility-ch">
                 <i class='bx bx-show-alt'></i>
@@ -71,6 +71,15 @@
         </div>
         <div class="row charedit">
             <div class="input-button fullwidth" id="deselect"><span>Deselect</span></div>
+        </div>
+        <div class="row takeheight">
+            <details>
+                <summary>Characters Help</summary>
+                <h4>Ordering characters</h4>
+                <p>You can order characters front to back by pressing the <i class="bx bx-chevron-up"></i> or <i class="bx bx-chevron-down"></i> buttons.</p>
+                <h4>Moving characters together</h4>
+                <p>If characters have the same number (the number to the left of the eye), they move together (linked). 0 means unlinked of any layer.</p>
+            </details>
         </div>
         
         <div class="row takeheight">

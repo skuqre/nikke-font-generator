@@ -1,16 +1,16 @@
 ---
 import {marked} from 'marked';
 
-const updateName = "Awesome Bubble Update";
-const updateDate = "December 19, 2026";
+const updateName = "Awesome Dialogue Update";
+const updateDate = "December 27, 2026";
 const updateContent = `
-**Bubble**
-- Added a quality scale dropdown.
-  This allows you to have higher quality Bubbles, text and all.
-- Bubbles are now 1.2x by default. Text should look way more high quality!
-- The Bubble automatically scales down to the inverse of the quality scale (1/scale). 
-  You can disable the automatic scale down behavior as well to get the full quality of the Bubble.
-- Higher quality scales may lag the tool when typing.
+**Dialogue**
+- Added Move Linking for layers.
+
+  Essentially, if two layers have the same number (link index), they move together. Only applies to position. Useful for attaching things to characters or making layers act like one object. 0 means "unlinked".
+- Insane optimization (for Firefox-based browsers) and refactoring. More will happen soon (how embarassing...).
+
+  Moving characters through mouse/thumb should be much more faster compared to before. This was due to another system triggering alongside the normal character system.
 `;
 ---
 

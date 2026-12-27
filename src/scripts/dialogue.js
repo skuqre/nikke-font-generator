@@ -12,6 +12,9 @@ if (localStorage.getItem("fontLanguage") === null) {
 const canvas = document.getElementById("dialogue-canvas");
 const ctx = canvas.getContext("2d", { willReadFrequently: true });
 
+const choices = document.getElementById("choices");
+const actionBox = document.getElementById("actionbox");
+
 const myFont = new FontFace('PEB', "url('/nikke-font-generator/fonts/" + localStorage.getItem("fontLanguage").replace("*", "ExtraBold") + "')");
 await myFont.load();
 document.fonts.add(myFont);
@@ -23,18 +26,6 @@ document.fonts.add(myFont2);
 const myFont3 = new FontFace('PSB', "url('/nikke-font-generator/fonts/Pretendard-SemiBold.ttf')");
 await myFont3.load();
 document.fonts.add(myFont3);
-
-// 1, -3
-// const jpEBold = new FontFace('JPEB', "url('/nikke-font-generator/fonts/JP-GothicMB101-ExtraBold.ttf')");
-// await jpEBold.load();
-// document.fonts.add(jpEBold);
-
-// -1, -7
-// const jpBold = new FontFace('JPB', "url('/nikke-font-generator/fonts/JP-GothicMB101-Bold.ttf')");
-// await jpBold.load();
-// document.fonts.add(jpBold);
-
-// adding JP fonts soon. Maybe.
 
 let text2 = '';
 let subtext2 = '';
@@ -50,14 +41,6 @@ let autocolor = true;
 let wmrk = new Image();
 wmrk.crossOrigin = "anonymous"
 wmrk.src = `/nikke-font-generator/favicon.png`;
-
-// let img = new Image();
-// img.crossOrigin = "anonymous"
-// img.src = `/nikke-font-generator/images/dialogue/vignette.png`;
-
-// let img2 = new Image();
-// img2.crossOrigin = "anonymous"
-// img2.src = `/nikke-font-generator/images/dialogue/vignette2.png`;
 
 let arrow = new Image();
 arrow.crossOrigin = "anonymous"
@@ -77,6 +60,7 @@ let chars = [
         y: 1080 / 2,
         scale: 1.0,
         visible: true,
+        linkIndex: 0,
         id: "NFG_ANIS"
     }
 ]
@@ -175,7 +159,7 @@ action.crossOrigin = "anonymous"
 action.src = `/nikke-font-generator/images/dialogue/actionbox.png`;
 
 function drawGradients(haschoices) {
-    if (uiOnlyToggle) {
+    if (uiOnly) {
         return;
     }
     ctx.globalCompositeOperation = "multiply";
@@ -210,22 +194,42 @@ function drawGradients(haschoices) {
         ctx.globalCompositeOperation = "source-over";
 
         // create temp canvas to put the weird mesh thing
-        const canvasTemp = document.createElement("canvas");
-        const ctxTemp = canvasTemp.getContext("2d");
+        if (mesh.complete) {
+            const meshCanvas = meshMap.get(color);
+            const meshX = canvassize[0] - mesh.naturalWidth;
+            const meshY = canvassize[1] - mesh.naturalHeight;
 
-        canvasTemp.width = canvassize[0];
-        canvasTemp.height = canvassize[1];
-        ctxTemp.fillStyle = color;
-        ctxTemp.fillRect(canvassize[0] - mesh.width, canvassize[1] - mesh.height, mesh.width, mesh.height);
-        ctxTemp.globalCompositeOperation = "destination-in";
-        ctxTemp.drawImage(mesh, canvassize[0] - mesh.width, canvassize[1] - mesh.height);
-        ctxTemp.globalCompositeOperation = "source-over";
+            if (meshCanvas) {
+                ctx.drawImage(meshCanvas, meshX, meshY);
+            } else {
+                const canvasTemp = document.createElement("canvas");
+                canvasTemp.width = mesh.naturalWidth;
+                canvasTemp.height = mesh.naturalHeight;
 
-        ctx.drawImage(canvasTemp, 0, 0);
+                const ctxTemp = canvasTemp.getContext("2d");
+                ctxTemp.drawImage(mesh, 0, 0);
+                ctxTemp.globalCompositeOperation = "multiply";
+                ctxTemp.fillStyle = color;
+                ctxTemp.fillRect(0, 0, canvasTemp.width, canvasTemp.height);
+                ctxTemp.globalCompositeOperation = "destination-in";
+                ctxTemp.drawImage(mesh, 0, 0);
+
+                meshMap.set(color, canvasTemp);
+
+                ctx.drawImage(canvasTemp, meshX, meshY);
+            }
+        }
     }
 }
 
-document.querySelectorAll('#generate')[0].addEventListener('click', () => {
+
+const meshMap = new Map();
+
+const generate = document.getElementById("generate");
+const character = document.getElementById("character");
+const dialog = document.getElementById("dialog");
+
+generate.addEventListener('click', () => {
     var text = document.getElementById('character').value;
     var subtext = document.getElementById('dialog').value;
 
@@ -234,18 +238,18 @@ document.querySelectorAll('#generate')[0].addEventListener('click', () => {
 
 let autogen = true;
 
-document.getElementById('generate').oncontextmenu = (e) => {
+generate.oncontextmenu = (e) => {
     e.preventDefault();
 
     autogen = !autogen;
 
-    document.getElementById('generate').innerHTML = autogen ? 'Refresh' : 'Generate';
-    document.getElementById('generate').disabled = autogen;
+    generate.innerHTML = autogen ? 'Refresh' : 'Generate';
+    generate.disabled = autogen;
 }
 
 function autogent() {
     if (autogen) {
-        var text = document.getElementById('character').value;
+        var text = character.value;
 
         if (autocolor) {
             for (const i of Object.keys(colorData)) {
@@ -261,23 +265,28 @@ function autogent() {
     }
 }
 
-document.getElementById('character').oninput = autogent;
-document.getElementById('dialog').oninput = autogent;
+character.oninput = autogent;
+dialog.oninput = autogent;
 
-document.querySelectorAll('#clear-bg')[0].addEventListener('click', () => {
+const clearBg = document.getElementById("clear-bg");
+const imgSize = document.getElementById("size");
+const cotype = document.getElementById("cotype");
+const colorBar = document.getElementById("color");
+
+clearBg.addEventListener('click', () => {
     bg.src = '/nikke-font-generator/images/transparent.png';
     bg.onload = function (e) {
         generateText(text2, subtext2);
     }
 });
 
-document.querySelectorAll('#size')[0].addEventListener('change', () => {
+imgSize.addEventListener('change', () => {
     size = parseInt(document.getElementById('size').value);
     generateText(text2, subtext2)
 });
 
-document.querySelectorAll('#cotype')[0].addEventListener('change', () => {
-    let n = document.getElementById('cotype').value;
+cotype.addEventListener('change', () => {
+    let n = cotype.value;
 
     let prev = [coposoffset[0], coposoffset[1]];
 
@@ -297,13 +306,16 @@ document.querySelectorAll('#cotype')[0].addEventListener('change', () => {
     }
 });
 
-document.querySelectorAll('#color')[0].addEventListener('change', () => {
-    color = document.getElementById('color').value;
+colorBar.addEventListener('change', () => {
+    color = colorBar.value;
     generateText(text2, subtext2)
 });
 
-document.querySelectorAll('#bg-img-up')[0].addEventListener('change', () => {
-    const fileList = document.querySelectorAll('#bg-img-up')[0].files;
+const bgImgUp = document.getElementById("bg-img-up");
+const chImgUp = document.getElementById("ch-img-up");
+
+bgImgUp.addEventListener('change', () => {
+    const fileList = bgImgUp.files;
     const filer = new FileReader();
     filer.onload = (e) => {
         bg.src = e.target.result;
@@ -329,8 +341,8 @@ document.querySelectorAll('#bg-img-up')[0].addEventListener('change', () => {
     }
 });
 
-document.querySelectorAll('#ch-img-up')[0].addEventListener('change', () => {
-    const fileList = document.querySelectorAll('#ch-img-up')[0].files;
+chImgUp.addEventListener('change', () => {
+    const fileList = chImgUp.files;
     const filer = new FileReader();
     filer.onload = (e) => {
         let ch = new Image();
@@ -346,6 +358,7 @@ document.querySelectorAll('#ch-img-up')[0].addEventListener('change', () => {
             y: 1080 / 2,
             scale: 1.0,
             visible: true,
+            linkIndex: 0,
             id: fileList[0].name
         });
 
@@ -358,67 +371,83 @@ document.querySelectorAll('#ch-img-up')[0].addEventListener('change', () => {
     }
 });
 
-document.querySelectorAll('#xposbg')[0].addEventListener('input', () => {
-    bgpos[0] = parseInt(document.getElementById('xposbg').value);
+const xPosBG = document.getElementById("xposbg");
+const yPosBG = document.getElementById("yposbg");
+const scaleBg = document.getElementById("scalebg");
+
+xPosBG.addEventListener('input', () => {
+    bgpos[0] = parseInt(xPosBG.value);
     generateText(text2, subtext2)
 });
 
-document.querySelectorAll('#yposbg')[0].addEventListener('input', () => {
-    bgpos[1] = parseInt(document.getElementById('yposbg').value);
+yPosBG.addEventListener('input', () => {
+    bgpos[1] = parseInt(yPosBG.value);
     generateText(text2, subtext2)
 });
 
-document.querySelectorAll('#scalebg')[0].addEventListener('input', () => {
-    scalebg = parseInt(document.getElementById('scalebg').value);
+scaleBg.addEventListener('input', () => {
+    scalebg = parseInt(scaleBg.value);
     generateText(text2, subtext2)
 });
 
+const scaleDc = document.getElementById("scaledc");
+const scaleCb = document.getElementById("scalecb");
+const scaleAr = document.getElementById("scalear");
+const scaleNa = document.getElementById("scalena");
 
-document.querySelectorAll('#scaledc')[0].addEventListener('input', () => {
+
+scaleDc.addEventListener('input', () => {
     let prev = scaledc / 100;
-    scaledc = parseInt(document.getElementById('scaledc').value);
+    scaledc = parseInt(scaleDc.value);
     copos[0] += controls.width * prev - controls.width * scaledc / 100;
     copos[1] -= controls.height * prev - controls.height * scaledc / 100;
 
     generateText(text2, subtext2)
 });
 
-document.querySelectorAll('#scalecb')[0].addEventListener('input', () => {
+scaleCb.addEventListener('input', () => {
     let prev = scalecb / 100;
-    scalecb = parseInt(document.getElementById('scalecb').value);
+    scalecb = parseInt(scaleCb.value);
 
     generateText(text2, subtext2)
 });
 
-document.querySelectorAll('#scalear')[0].addEventListener('input', () => {
+scaleAr.addEventListener('input', () => {
     let prev = scalear / 100;
-    scalear = parseInt(document.getElementById('scalear').value);
+    scalear = parseInt(scaleAr.value);
     arpos[0] += arrow.width * prev - arrow.width * scalear / 100;
     arpos[1] += arrow.height * prev - arrow.height * scalear / 100;
 
     generateText(text2, subtext2)
 });
 
-document.querySelectorAll('#scalena')[0].addEventListener('input', () => {
-    scalena = parseInt(document.getElementById('scalena').value);
+scaleNa.addEventListener('input', () => {
+    scalena = parseInt(scaleNa.value);
     generateText(text2, subtext2)
 });
 
-document.getElementById('xposna').addEventListener('input', generateText.bind(text2, subtext2));
-document.getElementById('yposna').addEventListener('input', generateText.bind(text2, subtext2));
+const xPosNa = document.getElementById("xposna");
+const yPosNa = document.getElementById("yposna");
 
-document.querySelectorAll('#camx')[0].addEventListener('input', () => {
-    campos[0] = parseInt(document.getElementById('camx').value);
+xPosNa.addEventListener('input', generateText.bind(text2, subtext2));
+yPosNa.addEventListener('input', generateText.bind(text2, subtext2));
+
+const camX = document.getElementById("camx");
+const camY = document.getElementById("camy");
+const camZoom = document.getElementById("camzoom");
+
+camX.addEventListener('input', () => {
+    campos[0] = parseInt(camX.value);
     generateText(text2, subtext2)
 });
 
-document.querySelectorAll('#camy')[0].addEventListener('input', () => {
-    campos[1] = parseInt(document.getElementById('camy').value);
+camY.addEventListener('input', () => {
+    campos[1] = parseInt(camY.value);
     generateText(text2, subtext2)
 });
 
-document.getElementById("camzoom").addEventListener('input', (e) => {
-    camzoom = parseFloat(document.getElementById("camzoom").value) - 1.0;
+camZoom.addEventListener('input', (e) => {
+    camzoom = parseFloat(camZoom.value) - 1.0;
     generateText(text2, subtext2)
 });
 
@@ -430,29 +459,29 @@ document.querySelectorAll('#wca')[0].addEventListener('input', () => {
     copos[0] += diff;
     arpos[0] += diff;
 
-    document.getElementById('xposdc').value = copos[0];
-    document.getElementById('xposar').value = arpos[0];
+    xPosDC.value = copos[0];
+    xPosAR.value = arpos[0];
 
     bgpos[0] += diff / 2;
-    document.getElementById('xposbg').value = bgpos[0];
-    
+    xPosBG.value = bgpos[0];
+
     campos[0] += diff / 2;
 
     for (const i of chars) {
         i.x += diff / 2;
     }
 
-    if (canvassize[0] < canvassize [1]) {
+    if (canvassize[0] < canvassize[1]) {
         tpos[0] += diff / -2;
         dpos[0] += diff / -2;
         cpos[0] += diff / -2;
         arpos[0] += diff / 2;
     }
 
-    document.getElementById('yposcn').value = tpos[0];
-    document.getElementById('yposdt').value = dpos[0];
-    document.getElementById('yposcb').value = cpos[0];
-    document.getElementById('yposar').value = arpos[0];
+    yPosCN.value = tpos[0];
+    yPosDT.value = dpos[0];
+    yPosCB.value = cpos[0];
+    yPosAR.value = arpos[0];
 
     generateText(text2, subtext2)
 });
@@ -467,13 +496,13 @@ document.querySelectorAll('#hca')[0].addEventListener('input', () => {
     cpos[1] += diff;
     arpos[1] += diff;
 
-    document.getElementById('yposcn').value = tpos[1];
-    document.getElementById('yposdt').value = dpos[1];
-    document.getElementById('yposcb').value = cpos[1];
-    document.getElementById('yposar').value = arpos[1];
+    yPosCN.value = tpos[1];
+    yPosDT.value = dpos[1];
+    yPosCB.value = cpos[1];
+    yPosAR.value = arpos[1];
 
     bgpos[1] += diff / 2;
-    document.getElementById('yposbg').value = bgpos[1];
+    yPosBG.value = bgpos[1];
 
     campos[1] += diff / 2;
 
@@ -484,57 +513,68 @@ document.querySelectorAll('#hca')[0].addEventListener('input', () => {
     generateText(text2, subtext2)
 });
 
-document.querySelectorAll('#xposcn')[0].addEventListener('input', () => {
-    tpos[0] = parseInt(document.getElementById('xposcn').value);
+const xPosCN = document.getElementById("xposcn");
+const yPosCN = document.getElementById("yposcn");
+const xPosDT = document.getElementById("xposdt");
+const yPosDT = document.getElementById("yposdt");
+const xPosDC = document.getElementById("xposdc");
+const yPosDC = document.getElementById("yposdc");
+const xPosCB = document.getElementById("xposcb");
+const yPosCB = document.getElementById("yposcb");
+const xPosAR = document.getElementById("xposar");
+const yPosAR = document.getElementById("yposar");
+
+xPosCN.addEventListener('input', () => {
+    tpos[0] = parseInt(xPosCN.value);
 
     generateText(text2, subtext2)
 });
-document.querySelectorAll('#yposcn')[0].addEventListener('input', () => {
-    tpos[1] = parseInt(document.getElementById('yposcn').value);
-
-    generateText(text2, subtext2)
-});
-
-document.querySelectorAll('#xposdt')[0].addEventListener('input', () => {
-    dpos[0] = parseInt(document.getElementById('xposdt').value);
-
-    generateText(text2, subtext2)
-});
-document.querySelectorAll('#yposdt')[0].addEventListener('input', () => {
-    dpos[1] = parseInt(document.getElementById('yposdt').value);
-
-    generateText(text2, subtext2)
-});
-
-document.querySelectorAll('#xposdc')[0].addEventListener('input', () => {
-    copos[0] = parseInt(document.getElementById('xposdc').value);
-
-    generateText(text2, subtext2)
-});
-document.querySelectorAll('#yposdc')[0].addEventListener('input', () => {
-    copos[1] = parseInt(document.getElementById('yposdc').value);
+yPosCN.addEventListener('input', () => {
+    tpos[1] = parseInt(yPosCN.value);
 
     generateText(text2, subtext2)
 });
 
-document.querySelectorAll('#xposcb')[0].addEventListener('input', () => {
-    cpos[0] = parseInt(document.getElementById('xposcb').value);
+xPosDT.addEventListener('input', () => {
+    dpos[0] = parseInt(xPosDT.value);
 
     generateText(text2, subtext2)
 });
-document.querySelectorAll('#yposcb')[0].addEventListener('input', () => {
-    cpos[1] = parseInt(document.getElementById('yposcb').value);
+yPosDT.addEventListener('input', () => {
+    dpos[1] = parseInt(yPosDT.value);
 
     generateText(text2, subtext2)
 });
 
-document.querySelectorAll('#xposar')[0].addEventListener('input', () => {
-    arpos[0] = parseInt(document.getElementById('xposar').value);
+xPosDC.addEventListener('input', () => {
+    copos[0] = parseInt(xPosDC.value);
 
     generateText(text2, subtext2)
 });
-document.querySelectorAll('#yposar')[0].addEventListener('input', () => {
-    arpos[1] = parseInt(document.getElementById('yposar').value);
+yPosDC.addEventListener('input', () => {
+    copos[1] = parseInt(yPosDC.value);
+
+    generateText(text2, subtext2)
+});
+
+xPosCB.addEventListener('input', () => {
+    cpos[0] = parseInt(xPosCB.value);
+
+    generateText(text2, subtext2)
+});
+yPosCB.addEventListener('input', () => {
+    cpos[1] = parseInt(yPosCB.value);
+
+    generateText(text2, subtext2)
+});
+
+xPosAR.addEventListener('input', () => {
+    arpos[0] = parseInt(xPosAR.value);
+
+    generateText(text2, subtext2)
+});
+yPosAR.addEventListener('input', () => {
+    arpos[1] = parseInt(yPosAR.value);
 
     generateText(text2, subtext2)
 });
@@ -579,7 +619,10 @@ let previouscb = [0, 0];
 let previousar = [0, 0];
 let previousna = [0, 0];
 
-document.querySelectorAll('canvas#dialogue-canvas')[0].addEventListener('pointerdown', (e) => {
+canvas.addEventListener('pointerdown', (e) => {
+    const uiBools = dragbg || dragcam || dragcn || dragdt || dragdc || dragcb || dragar || dragna;
+
+    if (!uiBools) return;
     if (dragging) return;
     dragging = true;
 
@@ -594,7 +637,6 @@ document.querySelectorAll('canvas#dialogue-canvas')[0].addEventListener('pointer
         previouscam[1] = campos[1];
     }
 
-    // end me
     if (dragcn) {
         previouscn[0] = tpos[0];
         previouscn[1] = tpos[1];
@@ -616,56 +658,60 @@ document.querySelectorAll('canvas#dialogue-canvas')[0].addEventListener('pointer
         previousar[1] = arpos[1];
     }
     if (dragna) {
-        previousna[0] = parseInt(document.getElementById('xposna').value);
-        previousna[1] = parseInt(document.getElementById('yposna').value);
+        previousna[0] = parseInt(xPosNa.value);
+        previousna[1] = parseInt(yPosNa.value);
     }
 
     mousecapture[0] = coords[0];
     mousecapture[1] = coords[1];
 
-    if (dragbg || dragcam || dragcn || dragdt || dragdc || dragcb || dragar || dragna) {
+    if (uiBools) {
         disableScroll();
     }
 });
 
-document.querySelectorAll('canvas#dialogue-canvas')[0].addEventListener('pointermove', (e) => {
+document.addEventListener('pointermove', (e) => {
+    const uiBools = dragbg || dragcam || dragcn || dragdt || dragdc || dragcb || dragar || dragna;
+
+    if (!uiBools) return;
     if (!dragging) return;
 
     var coords = translateCoordinates(e, canvas);
+    const deltaX = coords[0] - mousecapture[0];
+    const deltaY = coords[1] - mousecapture[1];
 
     if (dragbg) {
-        bgpos[0] = Math.round(previousbg[0] + (coords[0] - mousecapture[0]));
-        bgpos[1] = Math.round(previousbg[1] + (coords[1] - mousecapture[1]));
+        bgpos[0] = Math.round(previousbg[0] + deltaX);
+        bgpos[1] = Math.round(previousbg[1] + deltaY);
     }
     if (dragcam) {
-        campos[0] = Math.round(previouscam[0] + (coords[0] - mousecapture[0]));
-        campos[1] = Math.round(previouscam[1] + (coords[1] - mousecapture[1]));
+        campos[0] = Math.round(previouscam[0] + deltaX);
+        campos[1] = Math.round(previouscam[1] + deltaY);
     }
 
-    // end me pt 2
     if (dragcn) {
-        tpos[0] = Math.round(previouscn[0] + (coords[0] - mousecapture[0]));
-        tpos[1] = Math.round(previouscn[1] + (coords[1] - mousecapture[1]));
+        tpos[0] = Math.round(previouscn[0] + deltaX);
+        tpos[1] = Math.round(previouscn[1] + deltaY);
     }
     if (dragdt) {
-        dpos[0] = Math.round(previousdt[0] + (coords[0] - mousecapture[0]));
-        dpos[1] = Math.round(previousdt[1] + (coords[1] - mousecapture[1]));
+        dpos[0] = Math.round(previousdt[0] + deltaX);
+        dpos[1] = Math.round(previousdt[1] + deltaY);
     }
     if (dragdc) {
-        copos[0] = Math.round(previousdc[0] + (coords[0] - mousecapture[0]));
-        copos[1] = Math.round(previousdc[1] + (coords[1] - mousecapture[1]));
+        copos[0] = Math.round(previousdc[0] + deltaX);
+        copos[1] = Math.round(previousdc[1] + deltaY);
     }
     if (dragcb) {
-        cpos[0] = Math.round(previouscb[0] + (coords[0] - mousecapture[0]));
-        cpos[1] = Math.round(previouscb[1] + (coords[1] - mousecapture[1]));
+        cpos[0] = Math.round(previouscb[0] + deltaX);
+        cpos[1] = Math.round(previouscb[1] + deltaY);
     }
     if (dragar) {
-        arpos[0] = Math.round(previousar[0] + (coords[0] - mousecapture[0]));
-        arpos[1] = Math.round(previousar[1] + (coords[1] - mousecapture[1]));
+        arpos[0] = Math.round(previousar[0] + deltaX);
+        arpos[1] = Math.round(previousar[1] + deltaY);
     }
     if (dragna) {
-        document.getElementById('xposna').value = Math.round(previousna[0] + (coords[0] - mousecapture[0]));
-        document.getElementById('yposna').value = Math.round(previousna[1] + (coords[1] - mousecapture[1]));
+        xPosNa.value = Math.round(previousna[0] + deltaX);
+        yPosNa.value = Math.round(previousna[1] + deltaY);
     }
 
     generateText(text2, subtext2);
@@ -676,7 +722,7 @@ document.querySelectorAll('canvas#dialogue-canvas')[0].addEventListener('pointer
 // var scalepre = 0;
 // var curscaling = '';
 
-// document.querySelectorAll('canvas#dialogue-canvas')[0].addEventListener('touchstart', (e) => {
+// canvas.addEventListener('touchstart', (e) => {
 // 	if (!dragging) return;
 // 	if (e.touches.length === 2) {
 // 		prevd = Math.hypot(e.touches[0].pageX - e.touches[1].pageX, e.touches[0].pageY - e.touches[1].pageY);
@@ -684,7 +730,7 @@ document.querySelectorAll('canvas#dialogue-canvas')[0].addEventListener('pointer
 // 	}
 // });
 
-// document.querySelectorAll('canvas#dialogue-canvas')[0].addEventListener('touchmove', (e) => {
+// canvas.addEventListener('touchmove', (e) => {
 // 	if (!dragging) return;
 // 	if (e.touches.length === 2) {
 // 		var dist = Math.hypot(e.touches[0].pageX - e.touches[1].pageX, e.touches[0].pageY - e.touches[1].pageY);
@@ -694,27 +740,36 @@ document.querySelectorAll('canvas#dialogue-canvas')[0].addEventListener('pointer
 // 	}
 // });
 
-document.querySelectorAll('canvas#dialogue-canvas')[0].addEventListener('pointerup', (e) => {
+canvas.addEventListener('pointerup', (e) => {
     if (!dragging) return;
     dragging = false;
 
     enableScroll();
 });
 
-document.querySelectorAll('canvas#dialogue-canvas')[0].addEventListener('pointerleave', (e) => {
+canvas.addEventListener('pointerleave', (e) => {
     dragging = false;
 
     enableScroll();
 });
 
-document.querySelectorAll('#dbg')[0].addEventListener('click', () => {
+const dragBg = document.getElementById("dbg");
+const dragCam = document.getElementById("dcam");
+const dragCn = document.getElementById("dcn");
+const dragDt = document.getElementById("ddt");
+const dragDc = document.getElementById("ddc");
+const dragCb = document.getElementById("dcb");
+const dragAr = document.getElementById("dar");
+const dragNa = document.getElementById("dna");
+
+dragBg.addEventListener('click', () => {
     let cap = !dragbg;
     disableAllDrag();
     dragbg = cap;
     updateDragButtons();
 });
 
-document.querySelectorAll('#dcam')[0].addEventListener('click', () => {
+dragCam.addEventListener('click', () => {
     let cap = !dragcam;
     disableAllDrag();
     dragcam = cap;
@@ -722,44 +777,47 @@ document.querySelectorAll('#dcam')[0].addEventListener('click', () => {
 });
 
 
-document.querySelectorAll('#dcn')[0].addEventListener('click', () => {
+dragCn.addEventListener('click', () => {
     let cap = !dragcn;
     disableAllDrag();
     dragcn = cap;
     updateDragButtons();
 });
-document.querySelectorAll('#ddt')[0].addEventListener('click', () => {
+dragDt.addEventListener('click', () => {
     let cap = !dragdt;
     disableAllDrag();
     dragdt = cap;
     updateDragButtons();
 });
-document.querySelectorAll('#ddc')[0].addEventListener('click', () => {
+dragDc.addEventListener('click', () => {
     let cap = !dragdc;
     disableAllDrag();
     dragdc = cap;
     updateDragButtons();
 });
-document.querySelectorAll('#dcb')[0].addEventListener('click', () => {
+dragCb.addEventListener('click', () => {
     let cap = !dragcb;
     disableAllDrag();
     dragcb = cap;
     updateDragButtons();
 });
-document.querySelectorAll('#dar')[0].addEventListener('click', () => {
+dragAr.addEventListener('click', () => {
     let cap = !dragar;
     disableAllDrag();
     dragar = cap;
     updateDragButtons();
 });
-document.querySelectorAll('#dna')[0].addEventListener('click', () => {
+dragNa.addEventListener('click', () => {
     let cap = !dragna;
     disableAllDrag();
     dragna = cap;
     updateDragButtons();
 });
 
-document.querySelectorAll('#bgtocan')[0].addEventListener('click', () => {
+const bgToCan = document.getElementById("bgtocan");
+const bgAutofit = document.getElementById("bgautofit");
+
+bgToCan.addEventListener('click', () => {
     let bgs = scalebg / 100;
     document.getElementById('wca').value = bg.width * bgs;
     document.getElementById('hca').value = bg.height * bgs;
@@ -771,24 +829,24 @@ document.querySelectorAll('#bgtocan')[0].addEventListener('click', () => {
     generateText(text2, subtext2)
 });
 
-document.querySelectorAll('#bgautofit')[0].addEventListener('click', () => {
+bgAutofit.addEventListener('click', () => {
     bgautofit = !bgautofit;
 
-    document.querySelectorAll('#bgautofit')[0].innerHTML = "Auto Fit: " + (bgautofit ? "ON" : "OFF");
+    bgAutofit.innerHTML = "Auto Fit: " + (bgautofit ? "ON" : "OFF");
 });
 
 document.querySelectorAll('#export-png')[0].addEventListener('click', downloadImage);
 
 function updateDragButtons() {
-    document.querySelectorAll('#dbg')[0].innerHTML = dragbg ? "ON" : "OFF";
-    document.querySelectorAll('#dcam')[0].innerHTML = dragcam ? "ON" : "OFF";
+    dragBg.innerHTML = dragbg ? "ON" : "OFF";
+    dragCam.innerHTML = dragcam ? "ON" : "OFF";
 
-    document.querySelectorAll('#dcn')[0].innerHTML = dragcn ? "ON" : "OFF";
-    document.querySelectorAll('#ddt')[0].innerHTML = dragdt ? "ON" : "OFF";
-    document.querySelectorAll('#ddc')[0].innerHTML = dragdc ? "ON" : "OFF";
-    document.querySelectorAll('#dcb')[0].innerHTML = dragcb ? "ON" : "OFF";
-    document.querySelectorAll('#dar')[0].innerHTML = dragar ? "ON" : "OFF";
-    document.querySelectorAll('#dna')[0].innerHTML = dragna ? "ON" : "OFF";
+    dragCn.innerHTML = dragcn ? "ON" : "OFF";
+    dragDt.innerHTML = dragdt ? "ON" : "OFF";
+    dragDc.innerHTML = dragdc ? "ON" : "OFF";
+    dragCb.innerHTML = dragcb ? "ON" : "OFF";
+    dragAr.innerHTML = dragar ? "ON" : "OFF";
+    dragNa.innerHTML = dragna ? "ON" : "OFF";
 }
 
 function disableAllDrag() {
@@ -808,58 +866,64 @@ function disableAllDrag() {
 }
 
 let drawfil = true;
-document.querySelectorAll('#df')[0].addEventListener('click', () => {
+const dF = document.getElementById("df");
+dF.addEventListener('click', () => {
     drawfil = !drawfil;
 
-    document.querySelectorAll('#df')[0].innerHTML = drawfil ? "ON" : "OFF";
+    dF.innerHTML = drawfil ? "ON" : "OFF";
     generateText(text2, subtext2)
 });
 
+const arrowToggle = document.getElementById("arrow-toggle");
+const controlsToggle = document.getElementById("controls-toggle");
+const uiToggle = document.getElementById("ui-toggle");
+const uiOnlyToggle = document.getElementById("ui-only-toggle");
+const paddingToggle = document.getElementById("padding-toggle");
+const autocolorToggle = document.getElementById("autocolor-toggle");
+
 let arrowOn = true;
-document.querySelectorAll('#arrow-toggle')[0].addEventListener('click', () => {
+arrowToggle.addEventListener('click', () => {
     arrowOn = !arrowOn;
 
-    document.querySelectorAll('#arrow-toggle')[0].innerHTML = "<span>" + "Bottom right pointer: " + (arrowOn ? "Shown" : "Hidden") + "</span>";
+    arrowToggle.innerHTML = "<span>" + "Bottom right pointer: " + (arrowOn ? "Shown" : "Hidden") + "</span>";
     generateText(text2, subtext2)
 });
 
 let controlsOn = true;
-document.querySelectorAll('#controls-toggle')[0].addEventListener('click', () => {
+controlsToggle.addEventListener('click', () => {
     controlsOn = !controlsOn;
 
-    document.querySelectorAll('#controls-toggle')[0].innerHTML = controlsOn ? eyeOn : eyeOff;
+    controlsToggle.innerHTML = controlsOn ? eyeOn : eyeOff;
     generateText(text2, subtext2)
 });
 
 let uiOn = true;
-
-document.querySelectorAll('#ui-toggle')[0].addEventListener('click', () => {
+uiToggle.addEventListener('click', () => {
     uiOn = !uiOn;
 
-    document.querySelectorAll('#ui-toggle')[0].innerHTML = "<span>" + "UI: " + (uiOn ? "Shown" : "Hidden") + "</span>";
+    uiToggle.innerHTML = "<span>" + "UI: " + (uiOn ? "Shown" : "Hidden") + "</span>";
     generateText(text2, subtext2)
 });
 
-let uiOnlyToggle = false;
+let uiOnly = false;
+uiOnlyToggle.addEventListener('click', () => {
+    uiOnly = !uiOnly;
 
-document.querySelectorAll('#ui-only-toggle')[0].addEventListener('click', () => {
-    uiOnlyToggle = !uiOnlyToggle;
-
-    document.querySelectorAll('#ui-only-toggle')[0].innerHTML = "<span>" + "UI Only: " + (uiOnlyToggle ? "ON" : "OFF") + "</span>";
+    uiOnlyToggle.innerHTML = "<span>" + "UI Only: " + (uiOnly ? "ON" : "OFF") + "</span>";
     generateText(text2, subtext2)
 });
 
-document.querySelectorAll('#padding-toggle')[0].addEventListener('click', () => {
+paddingToggle.addEventListener('click', () => {
     padding = !padding;
 
-    document.querySelectorAll('#padding-toggle')[0].innerHTML = "<span>" + "Landscape Padding: " + (padding ? "ON" : "OFF") + "</span>";
+    paddingToggle.innerHTML = "<span>" + "Landscape Padding: " + (padding ? "ON" : "OFF") + "</span>";
     generateText(text2, subtext2)
 });
 
-document.querySelectorAll('#autocolor-toggle')[0].addEventListener('click', () => {
+autocolorToggle.addEventListener('click', () => {
     autocolor = !autocolor;
 
-    document.querySelectorAll('#autocolor-toggle')[0].innerHTML = "<span>" + "Automatically change Color Bar: " + (autocolor ? "ON" : "OFF") + "</span>";
+    autocolorToggle.innerHTML = "<span>" + "Automatically change Color Bar: " + (autocolor ? "ON" : "OFF") + "</span>";
     generateText(text2, subtext2)
 });
 
@@ -867,40 +931,47 @@ document.querySelectorAll('#customfil')[0].addEventListener('input', () => {
     generateText(text2, subtext2)
 });
 
+const gsNum = document.getElementById("gsnum");
+const blNum = document.getElementById("blnum");
+const brNum = document.getElementById("brnum");
+
 
 let gsnum = 0;
-document.querySelectorAll('#gsnum')[0].addEventListener('input', () => {
-    gsnum = parseInt(document.getElementById('gsnum').value);
+gsNum.addEventListener('input', () => {
+    gsnum = parseInt(gsNum.value);
     generateText(text2, subtext2)
 });
 
 let blnum = 0;
-document.querySelectorAll('#blnum')[0].addEventListener('input', () => {
-    blnum = parseInt(document.getElementById('blnum').value);
+blNum.addEventListener('input', () => {
+    blnum = parseInt(blNum.value);
     generateText(text2, subtext2)
 });
 
 let brnum = 100;
-document.querySelectorAll('#brnum')[0].addEventListener('input', () => {
-    brnum = parseInt(document.getElementById('brnum').value);
+brNum.addEventListener('input', () => {
+    brnum = parseInt(brNum.value);
     generateText(text2, subtext2)
 });
 
-document.querySelectorAll('#choices')[0].addEventListener('input', () => {
+choices.addEventListener('input', () => {
     generateText(text2, subtext2)
 });
 
-document.querySelectorAll('#actionbox')[0].addEventListener('input', () => {
+actionBox.addEventListener('input', () => {
     generateText(text2, subtext2)
 });
 
-document.querySelectorAll('#scalecn')[0].addEventListener('input', () => {
-    tsize = parseInt(document.getElementById('scalecn').value);
+const scaleCn = document.getElementById("scalecn");
+const scaleDt = document.getElementById("scaledt");
+
+scaleCn.addEventListener('input', () => {
+    tsize = parseInt(scaleCn.value);
     generateText(text2, subtext2)
 });
 
-document.querySelectorAll('#scaledt')[0].addEventListener('input', () => {
-    dsize = parseInt(document.getElementById('scaledt').value);
+scaleDt.addEventListener('input', () => {
+    dsize = parseInt(scaleDt.value);
     generateText(text2, subtext2)
 });
 
@@ -939,14 +1010,14 @@ function disableScroll() {
             scalena += (e.deltaY / -100);
         }
 
-        document.getElementById('scalebg').value = scalebg;
+        scaleBg.value = scalebg;
 
-        document.getElementById('scalecn').value = tsize;
-        document.getElementById('scaledt').value = dsize;
-        document.getElementById('scaledc').value = scaledc;
-        document.getElementById('scalecb').value = scalecb;
-        document.getElementById('scalear').value = scalear;
-        document.getElementById('scalena').value = scalena;
+        scaleCn.value = tsize;
+        scaleDt.value = dsize;
+        scaleDc.value = scaledc;
+        scaleCb.value = scalecb;
+        scaleAr.value = scalear;
+        scaleNa.value = scalena;
         generateText(text2, subtext2)
     }
 }
@@ -999,7 +1070,7 @@ function generateText(text, subtext) {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.scale(size / 100, size / 100);
 
-    if (!uiOnlyToggle) {
+    if (!uiOnly) {
         ctx.fillStyle = "#000000";
         ctx.fillRect(0, 0, canvas.width, canvas.height);
     }
@@ -1017,38 +1088,38 @@ function generateText(text, subtext) {
     var dx = bgpos[0] - campos[0];
     var dy = bgpos[1] - campos[1];
     var canvasX = bgpos[0] + (dx * camzoom) * (camzoom >= 0 ? 1 : -1) + ((canvassize[0] / 2) - campos[0]) * 0.1;
-    var canvasY = bgpos[1] + (dy * camzoom) * (camzoom >= 0 ? 1 : -1)  + ((canvassize[1] / 2) - campos[1]) * 0.1;
+    var canvasY = bgpos[1] + (dy * camzoom) * (camzoom >= 0 ? 1 : -1) + ((canvassize[1] / 2) - campos[1]) * 0.1;
 
-    if (!uiOnlyToggle) {
+    if (!uiOnly) {
         ctx.drawImage(bg, canvasX - bgWidth / 2, canvasY - bgHeight / 2, bgWidth, bgHeight);
     }
 
-    document.getElementById('xposbg').value = bgpos[0];
-    document.getElementById('yposbg').value = bgpos[1];
+    xPosBG.value = bgpos[0];
+    yPosBG.value = bgpos[1];
 
-    document.getElementById('camx').value = campos[0];
-    document.getElementById('camy').value = campos[1];
+    camX.value = campos[0];
+    camY.value = campos[1];
 
-    document.getElementById('xposcn').value = tpos[0];
-    document.getElementById('yposcn').value = tpos[1];
+    xPosCN.value = tpos[0];
+    yPosCN.value = tpos[1];
 
-    document.getElementById('xposdt').value = dpos[0];
-    document.getElementById('yposdt').value = dpos[1];
+    xPosDT.value = dpos[0];
+    yPosDT.value = dpos[1];
 
-    document.getElementById('xposdc').value = copos[0];
-    document.getElementById('yposdc').value = copos[1];
+    xPosDC.value = copos[0];
+    yPosDC.value = copos[1];
 
-    document.getElementById('xposcb').value = cpos[0];
-    document.getElementById('yposcb').value = cpos[1];
+    xPosCB.value = cpos[0];
+    yPosCB.value = cpos[1];
 
-    document.getElementById('xposar').value = arpos[0];
-    document.getElementById('yposar').value = arpos[1];
+    xPosAR.value = arpos[0];
+    yPosAR.value = arpos[1];
 
     // char
     for (let i of chars) {
         if (!i.visible)
             continue;
-        if (uiOnlyToggle)
+        if (uiOnly)
             continue;
 
         let img = loadedImages[i.id];
@@ -1069,12 +1140,12 @@ function generateText(text, subtext) {
     let dsc = dsize / 23;
 
     if (uiOn) {
-        if (document.getElementById('choices').value.trim().length > 0) {
-            let shit = document.getElementById('choices').value;
+        if (choices.value.trim().length > 0) {
+            let shit = choices.value;
             shit = shit.replaceAll('\\n', String.fromCharCode(13, 10));
 
             let split = shit.trim().split('\n').reverse();
-            if (split.length > 1 && !uiOnlyToggle) {
+            if (split.length > 1 && !uiOnly) {
                 ctx.fillStyle = "rgba(0, 0, 0, 0.6)";
                 ctx.fillRect(0, 0, canvassize[0], canvassize[1]);
             }
@@ -1125,14 +1196,14 @@ function generateText(text, subtext) {
                 ctx.letterSpacing = "0px";
             }
 
-        } else if (document.getElementById('actionbox').value.trim().length > 0) {
+        } else if (actionBox.value.trim().length > 0) {
             drawGradients(true);
 
             let ay = canvassize[1] * (1023 / 1080);
             let result = canvassize[0] - 203 * 2 > 674 ? canvassize[0] - 203 * 2 : 674;
 
-            let xoff = parseInt(document.getElementById('xposna').value);
-            let yoff = parseInt(document.getElementById('yposna').value);
+            let xoff = parseInt(xPosNa.value);
+            let yoff = parseInt(yPosNa.value);
 
             ctx.globalAlpha = 0.865;
             ctx.font = dsize + "px PB";
@@ -1142,7 +1213,7 @@ function generateText(text, subtext) {
 
             let cw = ((result * scalena / 100) - 54 - (action.width - (54 + 566)));
             let ch = (248 * scalena / 100 - 54 - (action.height - (54 + 140)))
-            let lines = getLinesForParagraphs(ctx, document.getElementById('actionbox').value.trim(), cw - 32 * 2);
+            let lines = getLinesForParagraphs(ctx, actionBox.value.trim(), cw - 32 * 2);
 
             const bn = 39 * dsc; // bumfuck number
 
@@ -1161,7 +1232,7 @@ function generateText(text, subtext) {
             ctx.letterSpacing = "0px";
 
             if (arrowOn) {
-                ctx.drawImage(arrow, (canvassize[0] + cw) / 2 - 27 + xoff + (document.getElementById('xposar').value - 953) / scalena / 100, canvassize[1] * (952 / 1080) + (ch / 2) - 29 + yoff + (document.getElementById('yposar').value - 1027) / scalena / 100, arrow.width * scalear / 100, arrow.height * scalear / 100);
+                ctx.drawImage(arrow, (canvassize[0] + cw) / 2 - 27 + xoff + (xPosAR.value - 953) / scalena / 100, canvassize[1] * (952 / 1080) + (ch / 2) - 29 + yoff + (document.getElementById('yposar').value - 1027) / scalena / 100, arrow.width * scalear / 100, arrow.height * scalear / 100);
             }
         } else {
             // ctx.drawImage(img, 0, 0)
@@ -1205,7 +1276,7 @@ function generateText(text, subtext) {
             ctx.drawImage(controls, copos[0], copos[1], controls.width * scaledc / 100, controls.height * scaledc / 100);
         }
 
-        if (!uiOnlyToggle) {
+        if (!uiOnly) {
             ctx.globalAlpha = 0.1;
             ctx.drawImage(wmrk, 16 + (padding ? (canvassize[0] - canvassize[1]) / 2 : 0), -16, 128, 128);
         }
@@ -1220,10 +1291,11 @@ var charDragCapture = [0, 0];
 var charCapture = [0, 0];
 var charDragging = false;
 
-document.getElementById("dialogue-canvas").addEventListener("pointerdown", (e) => {
-    const coords = translateCoordinates(e, canvas);
+canvas.addEventListener("pointerdown", (e) => {
     if (curSelected == null) return;
     if (charDragging) return;
+
+    const coords = translateCoordinates(e, canvas);
 
     charDragging = true;
     charDragCapture[0] = coords[0];
@@ -1234,21 +1306,35 @@ document.getElementById("dialogue-canvas").addEventListener("pointerdown", (e) =
 });
 
 document.addEventListener("pointermove", (e) => {
-    const coords = translateCoordinates(e, canvas);
     if (curSelected == null) return;
     if (!charDragging) return;
 
-    // i took about 2 hours to figure out that final factor
-    // i cant believe it was that simple
-    // i hate math.
-    chars[curSelected].x = Math.round(charCapture[0] + (coords[0] - charDragCapture[0]) * (1 / (camzoom + 1)));
-    chars[curSelected].y = Math.round(charCapture[1] + (coords[1] - charDragCapture[1]) * (1 / (camzoom + 1)));
+    const coords = translateCoordinates(e, canvas);
+
+    const char = chars[curSelected];
+
+    const deltaX = (coords[0] - charDragCapture[0]) * (1 / (camzoom + 1));
+    const deltaY = (coords[1] - charDragCapture[1]) * (1 / (camzoom + 1));
+
+    const prevX = char.x;
+    const prevY = char.y;
+
+    char.x = Math.round(charCapture[0] + deltaX);
+    char.y = Math.round(charCapture[1] + deltaY);
+
+    if (char.linkIndex !== 0) {
+        const sameIndex = chars.filter(e => e.linkIndex === char.linkIndex);
+        for (const i of sameIndex) {
+            if (i === char) continue;
+            i.x += char.x - prevX;
+            i.y += char.y - prevY;
+        }
+    }
 
     updateToolFields();
 });
 
 document.addEventListener("pointerup", (e) => {
-    const coords = translateCoordinates(e, canvas);
     if (curSelected == null) return;
     if (!charDragging) return;
 
@@ -1258,13 +1344,12 @@ document.addEventListener("pointerup", (e) => {
 // to do:
 
 function updateCharList() {
-
     // document.getElementById("dialogue-tool-main").style.display = curSelected === null ? "none" : "flex";
     for (let i of document.getElementsByClassName("charedit")) {
         i.style.opacity = curSelected === null ? "0.5" : "1";
         i.style.pointerEvents = curSelected === null ? "none" : null;
     }
-    document.getElementById("deselect").innerHTML = curSelected === null ? "<span>No character selected.</span>" : "<span>Deselect</span>";
+    deselect.innerHTML = curSelected === null ? "<span>No character selected.</span>" : "<span>Deselect</span>";
     document.getElementById("character-selector").innerHTML = '';
 
     for (let i of chars) {
@@ -1299,6 +1384,22 @@ function updateCharList() {
         image.style.maxHeight = "48px";
         div.append(image);
         div2.classList.add("button-tray")
+
+        const linkIndex = document.createElement("input");
+        linkIndex.type = "number";
+        linkIndex.min = "0";
+        linkIndex.value = i.linkIndex;
+        linkIndex.style.maxWidth = "64px";
+        linkIndex.oninput = () => {
+            chars[objectIndex].linkIndex = parseInt(linkIndex.value);
+
+            updateToolFields();
+            updateCharList();
+            generateText(text2, subtext2);
+        }
+        linkIndex.onclick = (e) => {
+            e.stopImmediatePropagation();
+        }
 
         const visible = document.createElement("div");
         visible.classList.add("input-button");
@@ -1376,6 +1477,7 @@ function updateCharList() {
             generateText(text2, subtext2);
         }
 
+        div2.append(linkIndex);
         div2.append(visible);
         div2.append(layerUp);
         div2.append(layerDown);
@@ -1387,39 +1489,65 @@ function updateCharList() {
     }
 }
 
-const xposch = document.getElementById("xposch");
-const yposch = document.getElementById("yposch");
-const scalech = document.getElementById("scalech");
+const xPosCh = document.getElementById("xposch");
+const yPosCh = document.getElementById("yposch");
+const scaleCh = document.getElementById("scalech");
 const visibilityCh = document.getElementById("visibility-ch")
-const delch = document.getElementById("del-ch")
+const delCh = document.getElementById("del-ch")
 const deselect = document.getElementById("deselect");
 
 function updateToolFields() {
     if (curSelected === null) return;
 
-    xposch.value = chars[curSelected].x;
-    yposch.value = chars[curSelected].y;
-    scalech.value = parseInt(chars[curSelected].scale * 100);
+    xPosCh.value = chars[curSelected].x;
+    yPosCh.value = chars[curSelected].y;
+    scaleCh.value = parseInt(chars[curSelected].scale * 100);
     visibilityCh.innerHTML = chars[curSelected].visible ? eyeOn : eyeOff;
 
     generateText(text2, subtext2);
 }
 
-xposch.addEventListener("input", (e) => {
+xPosCh.addEventListener("input", (e) => {
     if (curSelected === null) return;
-    chars[curSelected].x = parseInt(xposch.value);
+
+    const char = chars[curSelected];
+    const prev = char.x;
+    char.x = parseInt(xPosCh.value);
+
+    if (char.linkIndex !== 0) {
+        const sameIndex = chars.filter(e => e.linkIndex === char.linkIndex);
+
+        for (const i of sameIndex) {
+            if (i === char) continue;
+            i.x += char.x - prev;
+        }
+    }
+
     updateToolFields();
 });
 
-yposch.addEventListener("input", (e) => {
+yPosCh.addEventListener("input", (e) => {
     if (curSelected === null) return;
-    chars[curSelected].y = parseInt(yposch.value);
+
+    const char = chars[curSelected];
+    const prev = char.y;
+    char.y = parseInt(yPosCh.value);
+
+    if (char.linkIndex !== 0) {
+        const sameIndex = chars.filter(e => e.linkIndex === char.linkIndex);
+
+        for (const i of sameIndex) {
+            if (i === char) continue;
+            i.y += char.y - prev;
+        }
+    }
+
     updateToolFields();
 });
 
-scalech.addEventListener("input", (e) => {
+scaleCh.addEventListener("input", (e) => {
     if (curSelected === null) return;
-    chars[curSelected].scale = parseInt(scalech.value) / 100;
+    chars[curSelected].scale = parseInt(scaleCh.value) / 100;
     updateToolFields();
 });
 
@@ -1432,11 +1560,11 @@ visibilityCh.addEventListener("click", (e) => {
     generateText(text2, subtext2);
 });
 
-delch.addEventListener("click", (e) => {
+delCh.addEventListener("click", (e) => {
     chars.splice(curSelected, 1);
     disableAllDrag();
     curSelected = null;
-    
+
     updateToolFields();
     updateCharList();
     updateDragButtons();
@@ -1486,7 +1614,7 @@ chYMid.addEventListener("click", (_) => {
 chBot.addEventListener("click", (_) => {
     if (curSelected === null) return;
     const image = loadedImages[chars[curSelected].id];
-    chars[curSelected].y = canvassize[1] -  (image.height * chars[curSelected].scale / 2);
+    chars[curSelected].y = canvassize[1] - (image.height * chars[curSelected].scale / 2);
     updateToolFields();
     generateText(text2, subtext2);
 });
@@ -1509,7 +1637,7 @@ chXMid.addEventListener("click", (_) => {
 chRight.addEventListener("click", (_) => {
     if (curSelected === null) return;
     const image = loadedImages[chars[curSelected].id];
-    chars[curSelected].x = canvassize[0] -  (image.width * chars[curSelected].scale / 2);
+    chars[curSelected].x = canvassize[0] - (image.width * chars[curSelected].scale / 2);
     updateToolFields();
     generateText(text2, subtext2);
 });
@@ -1537,7 +1665,6 @@ function getLines(ctx, text, maxWidth) {
 
 function downloadImage() {
     var link = document.createElement('a');
-    var canvas = document.getElementById('dialogue-canvas')
     link.download = 'nikke-dialogue.png';
     link.href = canvas.toDataURL();
     link.click();
@@ -1557,7 +1684,7 @@ function getLinesForParagraphs(ctx, text, maxWidth) {
     return res;
 }
 
-Array.prototype.swap = function(x, y){
+Array.prototype.swap = function (x, y) {
     var b = this[x];
     this[x] = this[y];
     this[y] = b;
@@ -1597,7 +1724,7 @@ colorsAdd.addEventListener("click", () => {
 function updateColorsList() {
     colorsList.innerHTML = "";
     // colorKeyElements = [];
-    const results = fuzzysort.go(colorsSearch.value, Object.keys(colorData), {all: true});
+    const results = fuzzysort.go(colorsSearch.value, Object.keys(colorData), { all: true });
 
     for (const i of results) {
         const div = document.createElement("div");
