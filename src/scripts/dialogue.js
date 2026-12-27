@@ -275,7 +275,7 @@ const colorBar = document.getElementById("color");
 
 clearBg.addEventListener('click', () => {
     bg.src = '/nikke-font-generator/images/transparent.png';
-    bg.onload = function (e) {
+    bg.onload = function () {
         generateText(text2, subtext2);
     }
 });
@@ -319,7 +319,7 @@ bgImgUp.addEventListener('change', () => {
     const filer = new FileReader();
     filer.onload = (e) => {
         bg.src = e.target.result;
-        bg.onload = (e) => {
+        bg.onload = () => {
             if (bg.width > bg.height) {
                 if (bgautofit) {
                     scalebg = (canvassize[1] / bg.height) * 100;
@@ -347,7 +347,7 @@ chImgUp.addEventListener('change', () => {
     filer.onload = (e) => {
         let ch = new Image();
         ch.src = e.target.result;
-        ch.onload = (e) => {
+        ch.onload = () => {
             generateText(text2, subtext2)
         }
 
@@ -406,7 +406,6 @@ scaleDc.addEventListener('input', () => {
 });
 
 scaleCb.addEventListener('input', () => {
-    let prev = scalecb / 100;
     scalecb = parseInt(scaleCb.value);
 
     generateText(text2, subtext2)
@@ -446,7 +445,7 @@ camY.addEventListener('input', () => {
     generateText(text2, subtext2)
 });
 
-camZoom.addEventListener('input', (e) => {
+camZoom.addEventListener('input', () => {
     camzoom = parseFloat(camZoom.value) - 1.0;
     generateText(text2, subtext2)
 });
@@ -579,7 +578,7 @@ yPosAR.addEventListener('input', () => {
     generateText(text2, subtext2)
 });
 
-bg.onload = (e) => {
+bg.onload = () => {
     if (bg.width > bg.height) {
         bgpos = [(canvassize[0] - 1080 * (bg.width / bg.height)) / 2, 0];
     } else {
@@ -740,14 +739,14 @@ document.addEventListener('pointermove', (e) => {
 // 	}
 // });
 
-canvas.addEventListener('pointerup', (e) => {
+canvas.addEventListener('pointerup', () => {
     if (!dragging) return;
     dragging = false;
 
     enableScroll();
 });
 
-canvas.addEventListener('pointerleave', (e) => {
+canvas.addEventListener('pointerleave', () => {
     dragging = false;
 
     enableScroll();
@@ -1024,35 +1023,35 @@ function disableScroll() {
 
 function enableScroll() {
     window.onscroll = function () { };
-    window.onwheel = (e) => { }
+    window.onwheel = () => { }
 }
 
-document.getElementById("align-bg-top").onclick = (e) => {
+document.getElementById("align-bg-top").onclick = () => {
     bgpos[1] = ((scalebg / 100) * bg.height) / 2;
     generateText(text2, subtext2);
 }
 
-document.getElementById("align-bg-ymid").onclick = (e) => {
+document.getElementById("align-bg-ymid").onclick = () => {
     bgpos[1] = canvassize[1] / 2;
     generateText(text2, subtext2);
 }
 
-document.getElementById("align-bg-bot").onclick = (e) => {
+document.getElementById("align-bg-bot").onclick = () => {
     bgpos[1] = canvassize[1] - ((scalebg / 100) * bg.height) / 2;
     generateText(text2, subtext2);
 }
 
-document.getElementById("align-bg-left").onclick = (e) => {
+document.getElementById("align-bg-left").onclick = () => {
     bgpos[0] = ((scalebg / 100) * bg.width) / 2;
     generateText(text2, subtext2);
 }
 
-document.getElementById("align-bg-xmid").onclick = (e) => {
+document.getElementById("align-bg-xmid").onclick = () => {
     bgpos[0] = canvassize[0] / 2;
     generateText(text2, subtext2);
 }
 
-document.getElementById("align-bg-right").onclick = (e) => {
+document.getElementById("align-bg-right").onclick = () => {
     bgpos[0] = canvassize[0] - ((scalebg / 100) * bg.width) / 2;
     generateText(text2, subtext2);
 }
@@ -1334,7 +1333,7 @@ document.addEventListener("pointermove", (e) => {
     updateToolFields();
 });
 
-document.addEventListener("pointerup", (e) => {
+document.addEventListener("pointerup", () => {
     if (curSelected == null) return;
     if (!charDragging) return;
 
@@ -1507,7 +1506,7 @@ function updateToolFields() {
     generateText(text2, subtext2);
 }
 
-xPosCh.addEventListener("input", (e) => {
+xPosCh.addEventListener("input", () => {
     if (curSelected === null) return;
 
     const char = chars[curSelected];
@@ -1526,7 +1525,7 @@ xPosCh.addEventListener("input", (e) => {
     updateToolFields();
 });
 
-yPosCh.addEventListener("input", (e) => {
+yPosCh.addEventListener("input", () => {
     if (curSelected === null) return;
 
     const char = chars[curSelected];
@@ -1545,13 +1544,13 @@ yPosCh.addEventListener("input", (e) => {
     updateToolFields();
 });
 
-scaleCh.addEventListener("input", (e) => {
+scaleCh.addEventListener("input", () => {
     if (curSelected === null) return;
     chars[curSelected].scale = parseInt(scaleCh.value) / 100;
     updateToolFields();
 });
 
-visibilityCh.addEventListener("click", (e) => {
+visibilityCh.addEventListener("click", () => {
     if (curSelected === null) return;
     chars[curSelected].visible = !chars[curSelected].visible;
 
@@ -1560,7 +1559,7 @@ visibilityCh.addEventListener("click", (e) => {
     generateText(text2, subtext2);
 });
 
-delCh.addEventListener("click", (e) => {
+delCh.addEventListener("click", () => {
     chars.splice(curSelected, 1);
     disableAllDrag();
     curSelected = null;
@@ -1571,7 +1570,7 @@ delCh.addEventListener("click", (e) => {
     generateText(text2, subtext2);
 });
 
-deselect.addEventListener("click", (e) => {
+deselect.addEventListener("click", () => {
     if (curSelected === null) return;
     disableAllDrag();
     curSelected = null;
@@ -1581,7 +1580,7 @@ deselect.addEventListener("click", (e) => {
     updateToolFields();
 });
 
-document.getElementById("recenter-cam").addEventListener("click", (e) => {
+document.getElementById("recenter-cam").addEventListener("click", () => {
     campos[0] = canvassize[0] / 2;
     campos[1] = canvassize[1] / 2;
 
