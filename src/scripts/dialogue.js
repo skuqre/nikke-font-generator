@@ -34,6 +34,37 @@ let color = '#f5ba36';
 let scalebg = 120;
 let bgpos = [540, 540];
 
+let arrowOn = true;
+let controlsOn = true;
+let uiOn = true;
+let uiOnly = false;
+let drawfil = true;
+let gsnum = 0;
+let blnum = 0;
+let brnum = 100;
+
+const xPosBG = document.getElementById("xposbg");
+const yPosBG = document.getElementById("yposbg");
+const scaleBg = document.getElementById("scalebg");
+
+const xPosNa = document.getElementById("xposna");
+const yPosNa = document.getElementById("yposna");
+
+const camX = document.getElementById("camx");
+const camY = document.getElementById("camy");
+const camZoom = document.getElementById("camzoom");
+
+const xPosCN = document.getElementById("xposcn");
+const yPosCN = document.getElementById("yposcn");
+const xPosDT = document.getElementById("xposdt");
+const yPosDT = document.getElementById("yposdt");
+const xPosDC = document.getElementById("xposdc");
+const yPosDC = document.getElementById("yposdc");
+const xPosCB = document.getElementById("xposcb");
+const yPosCB = document.getElementById("yposcb");
+const xPosAR = document.getElementById("xposar");
+const yPosAR = document.getElementById("yposar");
+
 let canvassize = [1080, 1080];
 let padding = true;
 let autocolor = true;
@@ -311,6 +342,35 @@ colorBar.addEventListener('change', () => {
     generateText(text2, subtext2)
 });
 
+const backgroundsData = await (await fetch("https://nkas.pages.dev/nk_data/backgrounds.json")).json();
+const backgrounds = Object.keys(backgroundsData).map(e => ({ name: backgroundsData[e], file: e }));
+
+const bgSearch = document.getElementById("bg-search");
+bgSearch.addEventListener("change", () => {
+    const result = fuzzysort.go(bgSearch.value.trim(), backgrounds, {limit: 1, keys: ["file", "name"]});
+
+    if (result[0]) {
+        bg.src = `https://backgrounds.einkk.moe/${result[0].obj.file}.png`;
+        console.log(bg.src);
+        bg.onload = () => {
+            if (bg.width > bg.height) {
+                if (bgautofit) {
+                    scalebg = (canvassize[1] / bg.height) * 100;
+                    document.getElementById('scalebg').value = parseInt(scalebg);
+                }
+                bgpos = [(canvassize[0] - 1080 * (bg.width / bg.height)) / 2, 0];
+            } else {
+                if (bgautofit) {
+                    scalebg = (canvassize[0] / bg.width) * 100;
+                    document.getElementById('scalebg').value = parseInt(scalebg);
+                }
+                bgpos = [540, 540];
+            }
+            generateText(text2, subtext2)
+        }
+    }
+});
+
 const bgImgUp = document.getElementById("bg-img-up");
 const chImgUp = document.getElementById("ch-img-up");
 
@@ -371,10 +431,6 @@ chImgUp.addEventListener('change', () => {
     }
 });
 
-const xPosBG = document.getElementById("xposbg");
-const yPosBG = document.getElementById("yposbg");
-const scaleBg = document.getElementById("scalebg");
-
 xPosBG.addEventListener('input', () => {
     bgpos[0] = parseInt(xPosBG.value);
     generateText(text2, subtext2)
@@ -425,15 +481,8 @@ scaleNa.addEventListener('input', () => {
     generateText(text2, subtext2)
 });
 
-const xPosNa = document.getElementById("xposna");
-const yPosNa = document.getElementById("yposna");
-
 xPosNa.addEventListener('input', generateText.bind(text2, subtext2));
 yPosNa.addEventListener('input', generateText.bind(text2, subtext2));
-
-const camX = document.getElementById("camx");
-const camY = document.getElementById("camy");
-const camZoom = document.getElementById("camzoom");
 
 camX.addEventListener('input', () => {
     campos[0] = parseInt(camX.value);
@@ -511,17 +560,6 @@ document.querySelectorAll('#hca')[0].addEventListener('input', () => {
 
     generateText(text2, subtext2)
 });
-
-const xPosCN = document.getElementById("xposcn");
-const yPosCN = document.getElementById("yposcn");
-const xPosDT = document.getElementById("xposdt");
-const yPosDT = document.getElementById("yposdt");
-const xPosDC = document.getElementById("xposdc");
-const yPosDC = document.getElementById("yposdc");
-const xPosCB = document.getElementById("xposcb");
-const yPosCB = document.getElementById("yposcb");
-const xPosAR = document.getElementById("xposar");
-const yPosAR = document.getElementById("yposar");
 
 xPosCN.addEventListener('input', () => {
     tpos[0] = parseInt(xPosCN.value);
@@ -864,7 +902,6 @@ function disableAllDrag() {
     updateToolFields();
 }
 
-let drawfil = true;
 const dF = document.getElementById("df");
 dF.addEventListener('click', () => {
     drawfil = !drawfil;
@@ -880,7 +917,6 @@ const uiOnlyToggle = document.getElementById("ui-only-toggle");
 const paddingToggle = document.getElementById("padding-toggle");
 const autocolorToggle = document.getElementById("autocolor-toggle");
 
-let arrowOn = true;
 arrowToggle.addEventListener('click', () => {
     arrowOn = !arrowOn;
 
@@ -888,7 +924,6 @@ arrowToggle.addEventListener('click', () => {
     generateText(text2, subtext2)
 });
 
-let controlsOn = true;
 controlsToggle.addEventListener('click', () => {
     controlsOn = !controlsOn;
 
@@ -896,7 +931,6 @@ controlsToggle.addEventListener('click', () => {
     generateText(text2, subtext2)
 });
 
-let uiOn = true;
 uiToggle.addEventListener('click', () => {
     uiOn = !uiOn;
 
@@ -904,7 +938,6 @@ uiToggle.addEventListener('click', () => {
     generateText(text2, subtext2)
 });
 
-let uiOnly = false;
 uiOnlyToggle.addEventListener('click', () => {
     uiOnly = !uiOnly;
 
@@ -935,19 +968,16 @@ const blNum = document.getElementById("blnum");
 const brNum = document.getElementById("brnum");
 
 
-let gsnum = 0;
 gsNum.addEventListener('input', () => {
     gsnum = parseInt(gsNum.value);
     generateText(text2, subtext2)
 });
 
-let blnum = 0;
 blNum.addEventListener('input', () => {
     blnum = parseInt(blNum.value);
     generateText(text2, subtext2)
 });
 
-let brnum = 100;
 brNum.addEventListener('input', () => {
     brnum = parseInt(brNum.value);
     generateText(text2, subtext2)
